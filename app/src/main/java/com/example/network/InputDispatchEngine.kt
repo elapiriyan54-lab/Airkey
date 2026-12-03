@@ -48,6 +48,7 @@ class InputDispatchEngine(
     private val discreteChannel = Channel<InputCommand>(capacity = Channel.UNLIMITED)
 
     private val accumLock = Any()
+    private val flushLock = Any()
     private var pendingMoveX = 0f
     private var pendingMoveY = 0f
     private var hasPendingMove = false
@@ -138,7 +139,7 @@ class InputDispatchEngine(
         }
     }
 
-    internal fun flushRealTimeTick() {
+    internal fun flushRealTimeTick() = synchronized(flushLock) {
         var batchMoveX = 0f
         var batchMoveY = 0f
         var hadMove = false

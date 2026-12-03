@@ -78,6 +78,14 @@ android {
           test.systemProperty("maven.repo.local", targetM2.absolutePath)
           test.systemProperty("robolectric.dependency.repo.url", targetM2.toURI().toString())
         }
+        test.jvmArgs("-Xmx2g")
+        test.testLogging {
+          events("passed", "skipped", "failed", "standardError")
+          exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+          showExceptions = true
+          showCauses = true
+          showStackTraces = true
+        }
       }
     }
   }
