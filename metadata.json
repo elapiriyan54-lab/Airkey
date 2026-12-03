@@ -1,0 +1,6 @@
+{
+  "name": "AirKey",
+  "description": "Low-latency wireless Touchpad, Windows Shortcut Deck, and Liquid Glass Keyboard over 5 GHz Wi-Fi WebSockets with Gemini AI tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

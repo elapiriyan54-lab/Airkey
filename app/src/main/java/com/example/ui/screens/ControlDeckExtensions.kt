@@ -1,0 +1,554 @@
+package com.example.ui.screens
+
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Brightness2
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PresentToAll
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.model.ShortcutProfile
+import com.example.ui.components.LiquidGlassPanel
+import com.example.ui.theme.AirKeyThemeStyle
+
+@Composable
+internal fun ShortcutProfileChipStrip(
+    activeProfile: ShortcutProfile,
+    theme: AirKeyThemeStyle,
+    onSelectProfile: (ShortcutProfile) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShortcutProfile.entries.forEach { profile ->
+            val selected = profile == activeProfile
+            Box(
+                modifier = Modifier
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (selected) theme.accentPrimary.copy(alpha = 0.24f)
+                        else theme.textPrimary.copy(alpha = 0.06f)
+                    )
+                    .border(
+                        width = if (selected) 1.2.dp else 0.8.dp,
+                        color = if (selected) theme.accentPrimary else theme.textSecondary.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(50)
+                    )
+                    .clickable { onSelectProfile(profile) }
+                    .padding(horizontal = 9.dp)
+                    .testTag("shortcut_profile_chip_${profile.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = profile.displayName,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = if (selected) theme.accentPrimary else theme.textSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MediaPresentationDeckPanel(
+    theme: AirKeyThemeStyle,
+    glowIntensity: Float,
+    onMediaAction: (String) -> Unit,
+    onPresentationAction: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Section 1: Media Playback & Volume
+        Text(
+            text = "MEDIA CONTROLS",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = theme.accentPrimary
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DeckActionPill(
+                label = "Prev",
+                icon = Icons.Default.FastRewind,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onMediaAction("prevtrack") },
+                testTag = "media_prev_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Play / Pause",
+                icon = Icons.Default.PlayArrow,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                emphasize = true,
+                onClick = { onMediaAction("playpause") },
+                testTag = "media_playpause_button",
+                modifier = Modifier.weight(1.45f)
+            )
+            DeckActionPill(
+                label = "Next",
+                icon = Icons.Default.FastForward,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onMediaAction("nexttrack") },
+                testTag = "media_next_button",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DeckActionPill(
+                label = "Mute",
+                icon = Icons.AutoMirrored.Filled.VolumeOff,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onMediaAction("volumemute") },
+                testTag = "media_mute_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Vol -",
+                icon = Icons.AutoMirrored.Filled.VolumeDown,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onMediaAction("volumedown") },
+                testTag = "media_voldown_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Vol +",
+                icon = Icons.AutoMirrored.Filled.VolumeUp,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onMediaAction("volumeup") },
+                testTag = "media_volup_button",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Section 2: Presentation / Slide Remote
+        Text(
+            text = "PRESENTATION REMOTE",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = theme.accentSecondary
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DeckActionPill(
+                label = "Start (F5)",
+                icon = Icons.Default.Slideshow,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                emphasize = true,
+                onClick = { onPresentationAction("start") },
+                testTag = "ppt_start_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Current (⇧F5)",
+                icon = Icons.Default.PresentToAll,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onPresentationAction("from_current") },
+                testTag = "ppt_from_current_button",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DeckActionPill(
+                label = "Prev Slide",
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onPresentationAction("prev_slide") },
+                testTag = "ppt_prev_slide_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Next Slide",
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                emphasize = true,
+                onClick = { onPresentationAction("next_slide") },
+                testTag = "ppt_next_slide_button",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DeckActionPill(
+                label = "Black (B)",
+                icon = Icons.Default.Brightness2,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onPresentationAction("black_screen") },
+                testTag = "ppt_black_screen_button",
+                modifier = Modifier.weight(1f)
+            )
+            DeckActionPill(
+                label = "Exit (Esc)",
+                icon = Icons.Default.FullscreenExit,
+                theme = theme,
+                glowIntensity = glowIntensity,
+                onClick = { onPresentationAction("exit") },
+                testTag = "ppt_exit_button",
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeckActionPill(
+    label: String,
+    icon: ImageVector,
+    theme: AirKeyThemeStyle,
+    glowIntensity: Float,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+    emphasize: Boolean = false
+) {
+    LiquidGlassPanel(
+        theme = theme,
+        glowIntensity = glowIntensity * if (emphasize) 0.9f else 0.55f,
+        cornerRadius = 14.dp,
+        isHighlighted = emphasize,
+        surfaceColor = if (emphasize) theme.accentPrimary.copy(alpha = 0.22f) else theme.glassSurface,
+        borderWidth = 1.dp,
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(48.dp)
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (emphasize) theme.accentPrimary else theme.accentSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = if (emphasize) FontWeight.Bold else FontWeight.SemiBold
+                ),
+                color = theme.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun ClipboardSyncDialog(
+    theme: AirKeyThemeStyle,
+    glowIntensity: Float,
+    onSendTextToPc: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var textInput by remember { mutableStateOf("") }
+    var statusNotice by remember { mutableStateOf<String?>(null) }
+
+    fun readPhoneClipboard(): String {
+        return try {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = cm?.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+            } else {
+                ""
+            }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.58f))
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            LiquidGlassPanel(
+                theme = theme,
+                glowIntensity = glowIntensity,
+                cornerRadius = 24.dp,
+                surfaceColor = if (theme.isLight) Color(0xF4FFFFFF) else Color(0xF00E1016),
+                modifier = Modifier
+                    .widthIn(min = 380.dp, max = 640.dp)
+                    .fillMaxWidth(0.82f)
+                    .testTag("clipboard_sync_dialog")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = null,
+                                tint = theme.accentPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Clipboard Sync & Quick Paste",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = theme.textPrimary
+                                )
+                                Text(
+                                    text = "Stream English, Tamil Unicode, URLs, or notes directly to laptop cursor",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = theme.textSecondary
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("close_clipboard_dialog_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close Clipboard Sync",
+                                tint = theme.textPrimary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                val copied = readPhoneClipboard()
+                                if (copied.isNotBlank()) {
+                                    textInput = copied
+                                    onSendTextToPc(copied)
+                                    statusNotice = "Sent ${copied.length} chars from phone clipboard to laptop."
+                                } else {
+                                    statusNotice = "Phone clipboard is empty or contains non-text content."
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = theme.accentPrimary,
+                                contentColor = if (theme.isLight) Color.White else Color.Black
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("paste_and_send_clipboard_button")
+                        ) {
+                            Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Paste Phone Clipboard & Send", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val copied = readPhoneClipboard()
+                                if (copied.isNotBlank()) {
+                                    textInput = copied
+                                    statusNotice = "Loaded ${copied.length} chars from phone clipboard."
+                                } else {
+                                    statusNotice = "Phone clipboard is empty."
+                                }
+                            },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("fill_from_clipboard_button")
+                        ) {
+                            Text("Load Copy", color = theme.textPrimary)
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = textInput,
+                        onValueChange = { textInput = it },
+                        label = { Text("Text, Link/URL, Note, or தமிழ் Phrase") },
+                        minLines = 2,
+                        maxLines = 4,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = theme.accentPrimary,
+                            unfocusedBorderColor = theme.textSecondary.copy(alpha = 0.4f),
+                            focusedTextColor = theme.textPrimary,
+                            unfocusedTextColor = theme.textPrimary,
+                            focusedLabelColor = theme.accentPrimary,
+                            unfocusedLabelColor = theme.textSecondary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("clipboard_text_input")
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = statusNotice ?: "Supports newlines, URLs, symbols & Tamil Unicode",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = theme.accentSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    textInput = ""
+                                    statusNotice = null
+                                },
+                                enabled = textInput.isNotEmpty(),
+                                modifier = Modifier
+                                    .height(44.dp)
+                                    .testTag("clear_clipboard_input_button")
+                            ) {
+                                Text("Clear", color = theme.textPrimary)
+                            }
+                            Button(
+                                onClick = {
+                                    if (textInput.isNotBlank()) {
+                                        onSendTextToPc(textInput)
+                                        statusNotice = "Typed ${textInput.length} chars at laptop cursor."
+                                    }
+                                },
+                                enabled = textInput.isNotBlank(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = theme.accentSecondary,
+                                    contentColor = if (theme.isLight) Color.White else Color.Black
+                                ),
+                                modifier = Modifier
+                                    .height(44.dp)
+                                    .testTag("send_clipboard_text_button")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Send to PC")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
