@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Brightness2
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -47,6 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -337,24 +340,48 @@ private fun DeckActionPill(
 fun ClipboardSyncDialog(
     theme: AirKeyThemeStyle,
     glowIntensity: Float,
-    onSendTextToPc: (String) -> Unit,
+    onSendClipboardToPc: (String) -> Pair<Boolean, String>,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val windowInfo = LocalWindowInfo.current
     var textInput by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+    var statusSuccess by remember { mutableStateOf<Boolean?>(null) }
+    var autoLoadedOnce by remember { mutableStateOf(false) }
 
     fun readPhoneClipboard(): String {
         return try {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val clip = cm?.primaryClip
             if (clip != null && clip.itemCount > 0) {
-                clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
+                buildString {
+                    for (i in 0 until clip.itemCount) {
+                        val part = clip.getItemAt(i).coerceToText(context)?.toString().orEmpty()
+                        if (part.isNotEmpty()) {
+                            if (isNotEmpty()) append('\n')
+                            append(part)
+                        }
+                    }
+                }
             } else {
                 ""
             }
         } catch (_: Exception) {
             ""
+        }
+    }
+
+    // Android 10+ requires dialog window focus before primaryClip is readable
+    LaunchedEffect(windowInfo.isWindowFocused) {
+        if (windowInfo.isWindowFocused && !autoLoadedOnce && textInput.isEmpty()) {
+            autoLoadedOnce = true
+            val copied = readPhoneClipboard()
+            if (copied.isNotBlank()) {
+                textInput = copied
+                statusNotice = "Loaded ${copied.length} chars from phone clipboard."
+                statusSuccess = true
+            }
         }
     }
 
@@ -377,7 +404,7 @@ fun ClipboardSyncDialog(
                 theme = theme,
                 glowIntensity = glowIntensity,
                 cornerRadius = 24.dp,
-                surfaceColor = if (theme.isLight) Color(0xF4FFFFFF) else Color(0xF00E1016),
+                surfaceColor = if (theme.isLight) Color(0xF5FFFFFF) else Color(0xF20D1017),
                 modifier = Modifier
                     .widthIn(min = 380.dp, max = 640.dp)
                     .fillMaxWidth(0.82f)
@@ -411,7 +438,7 @@ fun ClipboardSyncDialog(
                                     color = theme.textPrimary
                                 )
                                 Text(
-                                    text = "Stream English, Tamil Unicode, URLs, or notes directly to laptop cursor",
+                                    text = "Copies to Windows clipboard & pastes English, Tamil Unicode, multi-line & URLs",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = theme.textSecondary
                                 )
@@ -438,13 +465,15 @@ fun ClipboardSyncDialog(
                     ) {
                         Button(
                             onClick = {
-                                val copied = readPhoneClipboard()
+                                val copied = readPhoneClipboard().ifBlank { textInput }
                                 if (copied.isNotBlank()) {
                                     textInput = copied
-                                    onSendTextToPc(copied)
-                                    statusNotice = "Sent ${copied.length} chars from phone clipboard to laptop."
+                                    val (ok, msg) = onSendClipboardToPc(copied)
+                                    statusSuccess = ok
+                                    statusNotice = msg
                                 } else {
-                                    statusNotice = "Phone clipboard is empty or contains non-text content."
+                                    statusSuccess = false
+                                    statusNotice = "Phone clipboard is empty or non-text."
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -466,8 +495,10 @@ fun ClipboardSyncDialog(
                                 val copied = readPhoneClipboard()
                                 if (copied.isNotBlank()) {
                                     textInput = copied
+                                    statusSuccess = true
                                     statusNotice = "Loaded ${copied.length} chars from phone clipboard."
                                 } else {
+                                    statusSuccess = false
                                     statusNotice = "Phone clipboard is empty."
                                 }
                             },
@@ -503,11 +534,16 @@ fun ClipboardSyncDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val noticeColor = when (statusSuccess) {
+                            true -> Color(0xFF38E58B)
+                            false -> Color(0xFFFF6B81)
+                            null -> theme.accentSecondary
+                        }
                         Text(
                             text = statusNotice ?: "Supports newlines, URLs, symbols & Tamil Unicode",
                             style = MaterialTheme.typography.labelSmall,
-                            color = theme.accentSecondary,
-                            maxLines = 1,
+                            color = noticeColor,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
@@ -517,6 +553,7 @@ fun ClipboardSyncDialog(
                                 onClick = {
                                     textInput = ""
                                     statusNotice = null
+                                    statusSuccess = null
                                 },
                                 enabled = textInput.isNotEmpty(),
                                 modifier = Modifier
@@ -528,8 +565,9 @@ fun ClipboardSyncDialog(
                             Button(
                                 onClick = {
                                     if (textInput.isNotBlank()) {
-                                        onSendTextToPc(textInput)
-                                        statusNotice = "Typed ${textInput.length} chars at laptop cursor."
+                                        val (ok, msg) = onSendClipboardToPc(textInput)
+                                        statusSuccess = ok
+                                        statusNotice = msg
                                     }
                                 },
                                 enabled = textInput.isNotBlank(),
@@ -545,6 +583,125 @@ fun ClipboardSyncDialog(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Send to PC")
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EjectConfirmDialog(
+    theme: AirKeyThemeStyle,
+    glowIntensity: Float,
+    isWifiConnected: Boolean,
+    isEjecting: Boolean,
+    onConfirmEject: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = { if (!isEjecting) onDismiss() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !isEjecting,
+            dismissOnClickOutside = !isEjecting
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.62f))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            LiquidGlassPanel(
+                theme = theme,
+                glowIntensity = glowIntensity,
+                cornerRadius = 22.dp,
+                surfaceColor = if (theme.isLight) Color(0xF6FFFFFF) else Color(0xF40D1017),
+                modifier = Modifier
+                    .widthIn(min = 340.dp, max = 480.dp)
+                    .testTag("eject_confirm_dialog")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x28FF5C77))
+                                .border(1.dp, Color(0x66FF5C77), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Eject,
+                                contentDescription = "Eject AirKey Session",
+                                tint = Color(0xFFFF6B81),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Eject & Close AirKey",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = theme.textPrimary
+                            )
+                            Text(
+                                text = "Clean session shutdown",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = theme.textSecondary
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = if (isWifiConnected) {
+                            "This will release all held mouse buttons and keys, close the Windows PC receiver and its CMD window, and exit AirKey cleanly."
+                        } else {
+                            "This will release all pending inputs, close active connections, and exit AirKey cleanly."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = theme.textSecondary
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            enabled = !isEjecting,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("cancel_eject_button")
+                        ) {
+                            Text("Cancel", color = theme.textPrimary)
+                        }
+                        Button(
+                            onClick = onConfirmEject,
+                            enabled = !isEjecting,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFE04862),
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("confirm_eject_button")
+                        ) {
+                            Icon(Icons.Default.Eject, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (isEjecting) "Ejecting..." else "Eject Now")
                         }
                     }
                 }

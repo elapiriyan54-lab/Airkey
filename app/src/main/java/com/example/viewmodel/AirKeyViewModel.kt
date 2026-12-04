@@ -483,6 +483,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun disconnect() {
+        releaseAllActiveInputs(pauseTransport = false)
         if (_settings.value.connectionMode == ConnectionMode.WIFI_5GHZ) {
             userPausedWifiWatchdog = true
             udpFastLaneClient.clearTarget()
@@ -490,6 +491,28 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             bluetoothHidManager.disconnectHost()
         }
+    }
+
+    fun releaseAllActiveInputs(pauseTransport: Boolean = false) {
+        _latchedModifiers.value = emptySet()
+        _activeTooltipShortcut.value = null
+        lastTamilConsonantOrCluster = ""
+        inputDispatchEngine.clearPendingState(pauseLoop = pauseTransport)
+        if (_settings.value.connectionMode == ConnectionMode.WIFI_5GHZ) {
+            if (webSocketManager.isConnected()) {
+                webSocketManager.sendReleaseAll()
+            }
+        } else {
+            bluetoothHidManager.releaseAllInputs()
+        }
+    }
+
+    fun onAppBackgrounded() {
+        releaseAllActiveInputs(pauseTransport = true)
+    }
+
+    fun onAppForegrounded() {
+        inputDispatchEngine.resumeLoop()
     }
 
     fun runLatencyProbeNow() {
@@ -883,6 +906,58 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         performHapticTick()
     }
 
+    fun sendClipboardToPc(text: String): Pair<Boolean, String> {
+        if (text.isBlank()) {
+            return false to "Clipboard text is empty."
+        }
+        return if (_settings.value.connectionMode == ConnectionMode.WIFI_5GHZ) {
+            if (!webSocketManager.isConnected()) {
+                false to "Not connected to laptop over 5 GHz Wi-Fi. Connect first."
+            } else {
+                val sent = webSocketManager.sendClipboardSync(text)
+                if (sent) {
+                    performHapticTick()
+                    true to "Pasted ${text.length} chars to laptop clipboard & cursor."
+                } else {
+                    false to "Failed to send clipboard — check laptop connection."
+                }
+            }
+        } else {
+            if (!bluetoothHidManager.isConnected()) {
+                false to "Not connected to laptop over Bluetooth HID."
+            } else if (text.any { it.code > 127 }) {
+                false to "Tamil / Unicode paste requires 5 GHz Wi-Fi mode (BT HID is ASCII-only)."
+            } else {
+                inputDispatchEngine.enqueue(InputCommand.TypeText(text))
+                performHapticTick()
+                true to "Typed ${text.length} ASCII chars via Bluetooth HID."
+            }
+        }
+    }
+
+    fun ejectSession(onComplete: () -> Unit) {
+        userPausedWifiWatchdog = true
+        _latchedModifiers.value = emptySet()
+        _activeTooltipShortcut.value = null
+        lastTamilConsonantOrCluster = ""
+        inputDispatchEngine.clearPendingState(pauseLoop = true)
+        performHapticTick(heavy = true)
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                if (_settings.value.connectionMode == ConnectionMode.WIFI_5GHZ) {
+                    udpFastLaneClient.clearTarget()
+                    webSocketManager.sendEjectAndAwaitAck(timeoutMs = 350L)
+                } else {
+                    bluetoothHidManager.releaseAllInputs()
+                    bluetoothHidManager.disconnectHost()
+                }
+                pcServerExporter.stopWifiHttpServer()
+                inputDispatchEngine.shutdown()
+            }
+            onComplete()
+        }
+    }
+
     fun downloadPcServerFile(assetName: String, mimeType: String) {
         viewModelScope.launch {
             val result = pcServerExporter.saveAssetToDownloads(assetName, mimeType)
@@ -939,6 +1014,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     override fun onCleared() {
+        releaseAllActiveInputs(pauseTransport = true)
         soundEngine.release()
         inputDispatchEngine.shutdown()
         udpFastLaneClient.shutdown()

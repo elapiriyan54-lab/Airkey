@@ -68,6 +68,9 @@ class InputDispatchEngine(
     private val coalescedScrollCount = AtomicLong(0L)
     private val running = AtomicBoolean(true)
 
+    @Volatile
+    private var paused = false
+
     private val _metrics = MutableStateFlow(DispatchMetrics())
     val metrics: StateFlow<DispatchMetrics> = _metrics.asStateFlow()
 
@@ -86,6 +89,8 @@ class InputDispatchEngine(
     }
 
     fun enqueue(command: InputCommand) {
+        if (!running.get()) return
+        if (paused) paused = false
         when (command) {
             is InputCommand.Move -> {
                 if (command.dx == 0f && command.dy == 0f) return
@@ -126,7 +131,9 @@ class InputDispatchEngine(
 
         var nextDeadlineNs = System.nanoTime() + TICK_INTERVAL_NS
         while (running.get()) {
-            flushRealTimeTick()
+            if (!paused) {
+                flushRealTimeTick()
+            }
 
             val remainingNs = nextDeadlineNs - System.nanoTime()
             if (remainingNs > 0L) {
@@ -274,7 +281,39 @@ class InputDispatchEngine(
         )
     }
 
+    fun clearPendingState(pauseLoop: Boolean = false) {
+        if (pauseLoop) {
+            paused = true
+        }
+        synchronized(flushLock) {
+            synchronized(accumLock) {
+                pendingMoveX = 0f
+                pendingMoveY = 0f
+                hasPendingMove = false
+                pendingScrollX = 0f
+                pendingScrollY = 0f
+                hasPendingScroll = false
+            }
+            subMoveX = 0f
+            subMoveY = 0f
+            subScrollX = 0f
+            subScrollY = 0f
+        }
+    }
+
+    fun resumeLoop() {
+        paused = false
+        LockSupport.unpark(rtThread)
+    }
+
+    internal fun subPixelSnapshot(): FloatArray = synchronized(flushLock) {
+        synchronized(accumLock) {
+            floatArrayOf(pendingMoveX, pendingMoveY, subMoveX, subMoveY, pendingScrollX, pendingScrollY, subScrollX, subScrollY)
+        }
+    }
+
     fun shutdown() {
+        clearPendingState(pauseLoop = true)
         running.set(false)
         LockSupport.unpark(rtThread)
         rtThread.interrupt()

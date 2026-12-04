@@ -3,6 +3,7 @@ package com.example.network
 import android.util.Log
 import com.example.model.ConnectionDiagnostics
 import com.example.model.ConnectionState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -100,11 +102,16 @@ class WebSocketManager(
     @Volatile
     private var lastPongElapsedNs: Long = System.nanoTime()
 
+    @Volatile
+    private var pendingEjectAck: CompletableDeferred<Boolean>? = null
+
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
 
     private val _diagnostics = MutableStateFlow(ConnectionDiagnostics())
     val diagnostics: StateFlow<ConnectionDiagnostics> = _diagnostics.asStateFlow()
+
+    fun isConnected(): Boolean = webSocket != null && _connectionState.value is ConnectionState.Connected
 
     fun connect(ip: String, port: Int, hostname: String? = null) {
         val cleanIp = ip.trim()
@@ -320,6 +327,10 @@ class WebSocketManager(
     }
 
     private fun handleIncomingMessage(raw: String) {
+        if (raw.contains("\"eject_ack\"")) {
+            pendingEjectAck?.complete(true)
+            return
+        }
         if (!raw.contains("\"pong\"")) return
         try {
             val obj = JSONObject(raw)
@@ -425,13 +436,47 @@ class WebSocketManager(
         sendRaw(json.toString())
     }
 
-    fun sendTypeText(text: String) {
-        if (text.isEmpty()) return
+    fun sendTypeText(text: String): Boolean {
+        if (text.isEmpty()) return false
         val json = JSONObject().apply {
             put("type", "type_text")
             put("text", text)
         }
-        sendRaw(json.toString())
+        return sendRaw(json.toString())
+    }
+
+    fun sendClipboardSync(text: String): Boolean {
+        if (text.isEmpty()) return false
+        val json = JSONObject().apply {
+            put("type", "clipboard_sync")
+            put("text", text)
+        }
+        return sendRaw(json.toString())
+    }
+
+    fun sendReleaseAll(): Boolean {
+        return sendRaw("""{"type":"release_all"}""")
+    }
+
+    suspend fun sendEjectAndAwaitAck(timeoutMs: Long = 350L): Boolean {
+        userInitiatedDisconnect = true
+        val active = webSocket
+        if (active == null) {
+            disconnect()
+            return false
+        }
+        val ack = CompletableDeferred<Boolean>()
+        pendingEjectAck = ack
+        sendReleaseAll()
+        val sent = active.send("""{"type":"eject"}""")
+        val acked = if (sent) {
+            withTimeoutOrNull(timeoutMs) { ack.await() } == true
+        } else {
+            false
+        }
+        pendingEjectAck = null
+        disconnect()
+        return acked
     }
 
     fun sendMediaControl(action: String) {
@@ -452,8 +497,8 @@ class WebSocketManager(
         sendRaw(json.toString())
     }
 
-    private fun sendRaw(payload: String) {
-        webSocket?.send(payload)
+    private fun sendRaw(payload: String): Boolean {
+        return webSocket?.send(payload) == true
     }
 
     fun shutdown() {

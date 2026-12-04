@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.AiStudioViewModel
@@ -32,6 +36,7 @@ import com.example.model.InputMode
 import com.example.ui.components.AirKeyBackdrop
 import com.example.ui.screens.AiStudioDialog
 import com.example.ui.screens.ClipboardSyncDialog
+import com.example.ui.screens.EjectConfirmDialog
 import com.example.ui.screens.KeyboardScreen
 import com.example.ui.screens.SettingsDialog
 import com.example.ui.screens.TouchpadScreen
@@ -93,7 +98,25 @@ private fun AirKeyRoot(
     var showSettings by remember { mutableStateOf(false) }
     var showAiStudio by remember { mutableStateOf(false) }
     var showClipboardSync by remember { mutableStateOf(false) }
+    var showEjectDialog by remember { mutableStateOf(false) }
+    var isEjecting by remember { mutableStateOf(false) }
     var btPermissionTick by remember { mutableIntStateOf(0) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, airKeyViewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> airKeyViewModel.onAppBackgrounded()
+                Lifecycle.Event.ON_START -> airKeyViewModel.onAppForegrounded()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            airKeyViewModel.releaseAllActiveInputs(pauseTransport = false)
+        }
+    }
 
     val btPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -109,7 +132,11 @@ private fun AirKeyRoot(
     val activeTheme = remember(settings.themeId) { AirKeyThemes.byId(settings.themeId) }
 
     BackHandler(
-        enabled = inputMode == InputMode.KEYBOARD && !showSettings && !showAiStudio && !showClipboardSync
+        enabled = inputMode == InputMode.KEYBOARD &&
+            !showSettings &&
+            !showAiStudio &&
+            !showClipboardSync &&
+            !showEjectDialog
     ) {
         airKeyViewModel.switchMode(InputMode.TRACKPAD)
     }
@@ -155,6 +182,7 @@ private fun AirKeyRoot(
                         onDismissShortcutTooltip = airKeyViewModel::dismissShortcutTooltip,
                         onOpenSettings = { showSettings = true },
                         onOpenAiStudio = { showAiStudio = true },
+                        onOpenEject = { showEjectDialog = true },
                         onQuickConnectToggle = {
                             if (connectionState is ConnectionState.Connected ||
                                 connectionState is ConnectionState.Connecting ||
@@ -310,7 +338,7 @@ private fun AirKeyRoot(
                 ClipboardSyncDialog(
                     theme = activeTheme,
                     glowIntensity = settings.glowIntensity,
-                    onSendTextToPc = airKeyViewModel::sendTypedPhraseToPc,
+                    onSendClipboardToPc = airKeyViewModel::sendClipboardToPc,
                     onDismiss = { showClipboardSync = false }
                 )
             }
@@ -323,6 +351,26 @@ private fun AirKeyRoot(
                     onApplyWallpaperPath = airKeyViewModel::setCustomBackgroundPath,
                     onSendTextToPc = airKeyViewModel::sendTypedPhraseToPc,
                     onDismiss = { showAiStudio = false }
+                )
+            }
+
+            if (showEjectDialog) {
+                EjectConfirmDialog(
+                    theme = activeTheme,
+                    glowIntensity = settings.glowIntensity,
+                    isWifiConnected = settings.connectionMode == ConnectionMode.WIFI_5GHZ &&
+                        connectionState is ConnectionState.Connected,
+                    isEjecting = isEjecting,
+                    onConfirmEject = {
+                        isEjecting = true
+                        airKeyViewModel.ejectSession {
+                            isEjecting = false
+                            showEjectDialog = false
+                            val activity = context as? ComponentActivity
+                            activity?.finishAndRemoveTask() ?: activity?.finishAffinity()
+                        }
+                    },
+                    onDismiss = { showEjectDialog = false }
                 )
             }
         }

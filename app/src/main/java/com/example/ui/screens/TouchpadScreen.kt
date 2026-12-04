@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.FlipToFront
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
@@ -142,6 +143,7 @@ fun TouchpadScreen(
     onDismissShortcutTooltip: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAiStudio: () -> Unit,
+    onOpenEject: () -> Unit,
     onQuickConnectToggle: () -> Unit,
     onSwitchConnectionMode: (ConnectionMode) -> Unit,
     modifier: Modifier = Modifier
@@ -150,10 +152,10 @@ fun TouchpadScreen(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Compact Top Status Header
+            // Compact Top Status Header (slim height to expand Touchpad upward)
             TopStatusHeader(
                 theme = theme,
                 settings = settings,
@@ -164,24 +166,25 @@ fun TouchpadScreen(
                 onOpenClipboardSync = onOpenClipboardSync,
                 onSwitchToKeyboard = onTwoFingerTapKeyboard,
                 onOpenAiStudio = onOpenAiStudio,
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                onOpenEject = onOpenEject
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(5.dp))
 
             // Main Split Area: Left 65% Touchpad + Click Buttons | Right 35% Shortcuts / Media Deck
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // LEFT PANEL (~65%)
                 Column(
                     modifier = Modifier
                         .weight(0.65f)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PrecisionTouchpadSurface(
                         theme = theme,
@@ -200,7 +203,7 @@ fun TouchpadScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(48.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         LeftClickGlassButton(
@@ -460,7 +463,8 @@ private fun TopStatusHeader(
     onOpenClipboardSync: () -> Unit,
     onSwitchToKeyboard: () -> Unit,
     onOpenAiStudio: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenEject: () -> Unit
 ) {
     val isConnected = connectionState is ConnectionState.Connected
     val isConnecting = connectionState is ConnectionState.Connecting ||
@@ -498,15 +502,15 @@ private fun TopStatusHeader(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = settings.glowIntensity * 0.7f,
-        cornerRadius = 16.dp,
+        cornerRadius = 14.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(40.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -520,14 +524,14 @@ private fun TopStatusHeader(
                     contentDescription = "AirKey Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, theme.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .border(1.dp, theme.accentPrimary.copy(alpha = 0.55f), RoundedCornerShape(7.dp))
                         .testTag("airkey_header_logo")
                 )
                 Text(
                     text = "AirKey",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = theme.accentPrimary,
                     maxLines = 1
                 )
@@ -535,7 +539,7 @@ private fun TopStatusHeader(
                 // Switchable Mode Pill (UDP+WS 120Hz vs BT HID)
                 Row(
                     modifier = Modifier
-                        .height(32.dp)
+                        .height(28.dp)
                         .clip(RoundedCornerShape(50))
                         .background(theme.textPrimary.copy(alpha = 0.08f))
                         .border(1.dp, theme.borderColors.first().copy(alpha = 0.45f), RoundedCornerShape(50))
@@ -552,7 +556,7 @@ private fun TopStatusHeader(
                         imageVector = if (isWifiMode) Icons.Default.Wifi else Icons.Default.Bluetooth,
                         contentDescription = "Switch Connection Mode",
                         tint = theme.accentSecondary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = settings.connectionMode.shortLabel,
@@ -567,7 +571,7 @@ private fun TopStatusHeader(
                 Row(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .height(32.dp)
+                        .height(28.dp)
                         .clip(RoundedCornerShape(50))
                         .background(statusColor.copy(alpha = 0.14f))
                         .border(1.dp, statusColor.copy(alpha = 0.45f), RoundedCornerShape(50))
@@ -587,7 +591,7 @@ private fun TopStatusHeader(
                         imageVector = statusIcon,
                         contentDescription = stringResource(R.string.cd_connection_indicator),
                         tint = statusColor,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = statusText,
@@ -611,7 +615,7 @@ private fun TopStatusHeader(
                             .clip(RoundedCornerShape(50))
                             .background(rttColor.copy(alpha = 0.16f))
                             .border(1.dp, rttColor.copy(alpha = 0.45f), RoundedCornerShape(50))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
                             .testTag("live_latency_badge")
                     ) {
                         Text(
@@ -626,7 +630,7 @@ private fun TopStatusHeader(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 // Quick Clipboard Sync / Text & URL Paste
                 HeaderIconButton(
@@ -667,6 +671,17 @@ private fun TopStatusHeader(
                     onClick = onOpenSettings,
                     testTag = "open_settings_button"
                 )
+
+                // Clean Session Eject Button (closes app + Windows receiver & CMD window)
+                HeaderIconButton(
+                    icon = Icons.Default.Eject,
+                    label = null,
+                    contentDescription = "Eject AirKey & Close PC Receiver",
+                    theme = theme,
+                    tintOverride = Color(0xFFFF6B81),
+                    onClick = onOpenEject,
+                    testTag = "open_eject_dialog_button"
+                )
             }
         }
     }
@@ -679,16 +694,18 @@ private fun HeaderIconButton(
     contentDescription: String,
     theme: AirKeyThemeStyle,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    tintOverride: Color? = null
 ) {
+    val activeTint = tintOverride ?: theme.accentPrimary
     Row(
         modifier = Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(theme.accentPrimary.copy(alpha = 0.15f))
-            .border(1.dp, theme.accentPrimary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+            .height(30.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(activeTint.copy(alpha = 0.14f))
+            .border(1.dp, activeTint.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = if (label != null) 9.dp else 9.dp)
+            .padding(horizontal = 8.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -696,8 +713,8 @@ private fun HeaderIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = theme.accentPrimary,
-            modifier = Modifier.size(17.dp)
+            tint = activeTint,
+            modifier = Modifier.size(16.dp)
         )
         if (label != null) {
             Text(
@@ -883,31 +900,32 @@ private fun PrecisionTouchpadSurface(
                 }
             }
 
-            // Sibling overlay row so tapping Sniper 0.25x never steals trackpad drags
+            // Compact top overlay row so Touchpad area expands cleanly upward
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier
+                            .height(26.dp)
                             .clip(RoundedCornerShape(50))
                             .background(theme.accentPrimary.copy(alpha = 0.14f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.TouchApp,
                             contentDescription = null,
                             tint = theme.accentPrimary,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = stringResource(R.string.label_touchpad),
@@ -920,7 +938,7 @@ private fun PrecisionTouchpadSurface(
                     // Toggleable Precision / Sniper Mode (0.25x fine cursor control)
                     Row(
                         modifier = Modifier
-                            .height(32.dp)
+                            .height(26.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
                                 if (sniperModeEnabled) theme.accentPrimary.copy(alpha = 0.30f)
@@ -932,16 +950,16 @@ private fun PrecisionTouchpadSurface(
                                 shape = RoundedCornerShape(50)
                             )
                             .clickable(onClick = onToggleSniperMode)
-                            .padding(horizontal = 10.dp)
+                            .padding(horizontal = 9.dp)
                             .testTag("sniper_mode_toggle_pill"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CenterFocusStrong,
                             contentDescription = "Toggle Precision Sniper 0.25x Mode",
                             tint = if (sniperModeEnabled) theme.accentPrimary else theme.textSecondary,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = if (sniperModeEnabled) "Sniper 0.25x ON" else "Sniper 0.25x",
@@ -978,10 +996,19 @@ private fun LeftClickGlassButton(
     val currentDown by rememberUpdatedState(onPressDown)
     val currentUp by rememberUpdatedState(onPressUp)
 
+    DisposableEffect(Unit) {
+        onDispose {
+            if (pressed) {
+                pressed = false
+                currentUp()
+            }
+        }
+    }
+
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity,
-        cornerRadius = 26.dp,
+        cornerRadius = 24.dp,
         isHighlighted = pressed,
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSurface,
         contentAlignment = Alignment.Center,

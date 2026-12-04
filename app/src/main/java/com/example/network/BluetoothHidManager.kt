@@ -187,10 +187,23 @@ class BluetoothHidManager(private val context: Context) {
         }
     }
 
+    fun isConnected(): Boolean = connectedHost != null
+
+    fun releaseAllInputs() {
+        currentMouseButtons = 0
+        scrollRemainderX = 0f
+        scrollRemainderY = 0f
+        if (connectedHost != null && hidDevice != null) {
+            sendMouseReport(0, 0, 0, 0, 0)
+            sendKeyboardReport(0, emptyList())
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun disconnectHost() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         try {
+            releaseAllInputs()
             val host = connectedHost
             if (host != null && hasRequiredPermissions()) {
                 hidDevice?.disconnect(host)
@@ -304,14 +317,26 @@ class BluetoothHidManager(private val context: Context) {
         }
     }
 
-    fun sendTypeText(text: String) {
+    fun sendTypeText(text: String): Boolean {
+        if (connectedHost == null || hidDevice == null) return false
+        var sentAny = false
         text.forEach { ch ->
             when {
-                ch == '\n' -> sendKeyPress("enter", emptyList())
-                ch == '\t' -> sendKeyPress("tab", emptyList())
-                ch.code <= 127 -> sendKeyPress(ch.toString(), emptyList())
+                ch == '\n' -> {
+                    sendKeyPress("enter", emptyList())
+                    sentAny = true
+                }
+                ch == '\t' -> {
+                    sendKeyPress("tab", emptyList())
+                    sentAny = true
+                }
+                ch.code <= 127 -> {
+                    sendKeyPress(ch.toString(), emptyList())
+                    sentAny = true
+                }
             }
         }
+        return sentAny
     }
 
     fun sendMediaControl(action: String) {
@@ -484,6 +509,7 @@ class BluetoothHidManager(private val context: Context) {
 
     fun shutdown() {
         try {
+            releaseAllInputs()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val hid = hidDevice
                 if (hid != null && hasRequiredPermissions()) {

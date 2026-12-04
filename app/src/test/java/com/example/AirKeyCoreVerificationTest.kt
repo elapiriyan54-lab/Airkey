@@ -381,4 +381,53 @@ class AirKeyCoreVerificationTest {
         assertEquals("/data/user/0/com.example/files/founder_portrait.jpg", restored.founderPhotoPath)
         store.updateFounderPhotoPath("")
     }
+
+    @Test
+    fun clearPendingStateZeroesFractionalAccumulatorsAndPcAssetsSupportClipboardAndEject() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ws = WebSocketManager()
+        val bt = BluetoothHidManager(context)
+        val udpClient = UdpFastLaneClient()
+        val engine = InputDispatchEngine(ws, bt, udpClient)
+
+        try {
+            // Disconnected WebSocket guards must return false safely without exceptions
+            org.junit.Assert.assertFalse(ws.isConnected())
+            org.junit.Assert.assertFalse(ws.sendClipboardSync("வணக்கம் AirKey"))
+            org.junit.Assert.assertFalse(ws.sendReleaseAll())
+            org.junit.Assert.assertFalse(ws.sendEjectAndAwaitAck(50L))
+
+            // Accumulate sub-pixel move & scroll remainders then wipe cleanly
+            engine.enqueue(InputCommand.Move(dx = 0.45f, dy = -0.35f))
+            engine.enqueue(InputCommand.Scroll(dx = 0.04f, dy = 0.03f))
+            engine.flushRealTimeTick()
+            engine.enqueue(InputCommand.Move(dx = 0.25f, dy = 0.15f))
+
+            engine.clearPendingState(pauseLoop = true)
+            val cleared = engine.subPixelSnapshot()
+            assertEquals(8, cleared.size)
+            cleared.forEach { value ->
+                assertEquals(0f, value, 0.0001f)
+            }
+            engine.resumeLoop()
+        } finally {
+            engine.shutdown()
+            udpClient.shutdown()
+            ws.shutdown()
+            bt.shutdown()
+        }
+
+        // Verify bundled Windows receiver assets contain clipboard, modifier cleanup, and CMD eject exit logic
+        val pyText = context.assets.open("pc_receiver.py").bufferedReader().use { it.readText() }
+        val batText = context.assets.open("run_pc_server.bat").bufferedReader().use { it.readText() }
+        assertTrue(pyText.contains("def set_windows_clipboard_text"))
+        assertTrue(pyText.contains("CF_UNICODETEXT"))
+        assertTrue(pyText.contains("\"clipboard_sync\""))
+        assertTrue(pyText.contains("def release_all_inputs"))
+        assertTrue(pyText.contains("\"eject_ack\""))
+        assertTrue(pyText.contains("sys.exit(42)"))
+        assertTrue(batText.contains("AIRKEY_EXIT"))
+        assertTrue(batText.contains("if \"%AIRKEY_EXIT%\"==\"42\""))
+    }
 }
+

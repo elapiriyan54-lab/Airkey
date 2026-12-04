@@ -6,6 +6,7 @@ Avionics-Grade Ultra-Low Latency Input Architecture:
   2. UDP Hostname + IPv4 Auto-Discovery ("DISCOVER_QUBIT_DECK" on UDP :8766)
   3. Reliable WebSocket Control Plane (TCP :8765, TCP_NODELAY, IP_TOS=0x10)
   4. Zero-Delay Direct Win32 user32.SendInput (Mouse, Keys, Shortcuts, Tamil UTF-16LE)
+  5. Native Win32 CF_UNICODETEXT Clipboard Sync & Clean Eject Input Release
 
 Dependencies:
     pip install websockets
@@ -20,7 +21,8 @@ import json
 import socket
 import struct
 import sys
-from typing import List, Optional, Tuple
+import time
+from typing import List, Optional, Set, Tuple
 
 try:
     import websockets
@@ -202,16 +204,47 @@ EXTENDED_VK_CODES = {
 }
 
 _IS_WINDOWS = sys.platform.startswith("win")
+_held_mouse_buttons: Set[str] = set()
+_held_vks: Set[int] = set()
+_shutdown_event: Optional[asyncio.Event] = None
+_eject_requested = False
+
+MODIFIER_VKS = (
+    0x10, 0x11, 0x12, 0x5B, 0x5C,
+    0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5,
+)
+
 if _IS_WINDOWS:
     _user32 = ctypes.windll.user32
+    _kernel32 = ctypes.windll.kernel32
     _user32.SendInput.argtypes = [ctypes.c_uint32, ctypes.POINTER(INPUT), ctypes.c_int]
     _user32.SendInput.restype = ctypes.c_uint32
     _user32.VkKeyScanW.argtypes = [ctypes.c_uint16]
     _user32.VkKeyScanW.restype = ctypes.c_int16
     _user32.MapVirtualKeyW.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
     _user32.MapVirtualKeyW.restype = ctypes.c_uint32
+    _user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+    _user32.GetAsyncKeyState.restype = ctypes.c_int16
+    _user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    _user32.OpenClipboard.restype = ctypes.c_int
+    _user32.EmptyClipboard.argtypes = []
+    _user32.EmptyClipboard.restype = ctypes.c_int
+    _user32.SetClipboardData.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    _user32.SetClipboardData.restype = ctypes.c_void_p
+    _user32.CloseClipboard.argtypes = []
+    _user32.CloseClipboard.restype = ctypes.c_int
+
+    _kernel32.GlobalAlloc.argtypes = [ctypes.c_uint32, ctypes.c_size_t]
+    _kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    _kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    _kernel32.GlobalLock.restype = ctypes.c_void_p
+    _kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    _kernel32.GlobalUnlock.restype = ctypes.c_int
+    _kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+    _kernel32.GlobalFree.restype = ctypes.c_void_p
 else:
     _user32 = None
+    _kernel32 = None
 
 
 def _send_win32_inputs(events: List[INPUT]) -> None:
@@ -219,6 +252,13 @@ def _send_win32_inputs(events: List[INPUT]) -> None:
         return
     arr = (INPUT * len(events))(*events)
     _user32.SendInput(len(events), arr, ctypes.sizeof(INPUT))
+
+
+def _request_eject_shutdown() -> None:
+    global _eject_requested
+    _eject_requested = True
+    if _shutdown_event is not None:
+        _shutdown_event.set()
 
 
 def _make_mouse_input(flags: int, dx: int = 0, dy: int = 0, mouse_data: int = 0) -> INPUT:
@@ -280,6 +320,15 @@ def dispatch_move(dx: float, dy: float) -> None:
 
 
 def dispatch_mouse_button(flags: int) -> None:
+    if flags == MOUSEEVENTF_LEFTDOWN:
+        _held_mouse_buttons.add("left")
+    elif flags == MOUSEEVENTF_LEFTUP:
+        _held_mouse_buttons.discard("left")
+    elif flags == MOUSEEVENTF_RIGHTDOWN:
+        _held_mouse_buttons.add("right")
+    elif flags == MOUSEEVENTF_RIGHTUP:
+        _held_mouse_buttons.discard("right")
+
     if _IS_WINDOWS:
         _send_win32_inputs([_make_mouse_input(flags)])
     elif pyautogui is not None:
@@ -287,6 +336,44 @@ def dispatch_mouse_button(flags: int) -> None:
             pyautogui.mouseDown(button="left", _pause=False)
         elif flags == MOUSEEVENTF_LEFTUP:
             pyautogui.mouseUp(button="left", _pause=False)
+        elif flags == MOUSEEVENTF_RIGHTDOWN:
+            pyautogui.mouseDown(button="right", _pause=False)
+        elif flags == MOUSEEVENTF_RIGHTUP:
+            pyautogui.mouseUp(button="right", _pause=False)
+
+
+def release_modifiers() -> None:
+    """Releases any held or logically-stuck modifier keys so typing/clicking behaves cleanly."""
+    if _IS_WINDOWS and _user32 is not None:
+        release_events: List[INPUT] = []
+        to_release = set(_held_vks)
+        for mod_vk in MODIFIER_VKS:
+            if mod_vk in to_release or (_user32.GetAsyncKeyState(mod_vk) & 0x8000):
+                release_events.append(_make_vk_input(mod_vk, key_up=True))
+        if release_events:
+            _send_win32_inputs(release_events)
+        _held_vks.clear()
+    elif pyautogui is not None:
+        for mod_name in ("ctrl", "shift", "alt", "win"):
+            try:
+                pyautogui.keyUp(mod_name, _pause=False)
+            except Exception:
+                pass
+
+
+def release_all_inputs() -> None:
+    """Releases all mouse buttons & keyboard modifiers held by AirKey to prevent desktop glitches."""
+    release_modifiers()
+    if "left" in _held_mouse_buttons:
+        dispatch_mouse_button(MOUSEEVENTF_LEFTUP)
+    elif _IS_WINDOWS and _user32 is not None and (_user32.GetAsyncKeyState(0x01) & 0x8000):
+        _send_win32_inputs([_make_mouse_input(MOUSEEVENTF_LEFTUP)])
+
+    if "right" in _held_mouse_buttons:
+        dispatch_mouse_button(MOUSEEVENTF_RIGHTUP)
+    elif _IS_WINDOWS and _user32 is not None and (_user32.GetAsyncKeyState(0x02) & 0x8000):
+        _send_win32_inputs([_make_mouse_input(MOUSEEVENTF_RIGHTUP)])
+    _held_mouse_buttons.clear()
 
 
 def dispatch_mouse_click(button: str) -> None:
@@ -353,6 +440,37 @@ def dispatch_hotkey(keys: List[str]) -> None:
             pyautogui.hotkey(*mapped, _pause=False)
 
 
+def set_windows_clipboard_text(text: str) -> bool:
+    """Writes UTF-16LE CF_UNICODETEXT text directly to the Windows clipboard."""
+    if not _IS_WINDOWS or _user32 is None or _kernel32 is None:
+        return False
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n")
+    raw_bytes = normalized.encode("utf-16-le") + b"\x00\x00"
+    for _ in range(6):
+        if _user32.OpenClipboard(None):
+            try:
+                _user32.EmptyClipboard()
+                h_mem = _kernel32.GlobalAlloc(0x0002, len(raw_bytes))
+                if not h_mem:
+                    return False
+                ptr = _kernel32.GlobalLock(h_mem)
+                if not ptr:
+                    _kernel32.GlobalFree(h_mem)
+                    return False
+                try:
+                    ctypes.memmove(ptr, raw_bytes, len(raw_bytes))
+                finally:
+                    _kernel32.GlobalUnlock(h_mem)
+                if not _user32.SetClipboardData(13, h_mem):
+                    _kernel32.GlobalFree(h_mem)
+                    return False
+                return True
+            finally:
+                _user32.CloseClipboard()
+        time.sleep(0.015)
+    return False
+
+
 def _send_unicode_segment(segment: str) -> None:
     if not segment:
         return
@@ -361,11 +479,14 @@ def _send_unicode_segment(segment: str) -> None:
             pyautogui.write(segment, interval=0)
         return
 
-    chunk_size = 96
+    # 24 codepoints keeps SendInput bursts compact & avoids dropping chars in terminals/browsers
+    chunk_size = 24
     for offset in range(0, len(segment), chunk_size):
         chunk = segment[offset:offset + chunk_size]
         utf16_bytes = chunk.encode("utf-16-le")
         unit_count = len(utf16_bytes) // 2
+        if unit_count == 0:
+            continue
         code_units = struct.unpack(f"<{unit_count}H", utf16_bytes)
         events = (INPUT * (unit_count * 2))()
         for i, unit in enumerate(code_units):
@@ -386,6 +507,8 @@ def _send_unicode_segment(segment: str) -> None:
             up.union.ki.dwExtraInfo = 0
 
         _user32.SendInput(len(events), events, ctypes.sizeof(INPUT))
+        if offset + chunk_size < len(segment):
+            time.sleep(0.004)
 
 
 def send_unicode_text(text: str) -> None:
@@ -396,6 +519,8 @@ def send_unicode_text(text: str) -> None:
     """
     if not text:
         return
+
+    release_modifiers()
 
     if not _IS_WINDOWS:
         if pyautogui is not None:
@@ -411,11 +536,28 @@ def send_unicode_text(text: str) -> None:
                 _send_unicode_segment(part)
                 if tab_idx < len(tab_parts) - 1:
                     dispatch_hotkey(["tab"])
+                    time.sleep(0.005)
         else:
             _send_unicode_segment(line)
 
         if line_idx < len(lines) - 1:
             dispatch_hotkey(["enter"])
+            time.sleep(0.005)
+
+
+def dispatch_clipboard_sync(text: str) -> None:
+    """
+    Places text onto Windows' native CF_UNICODETEXT clipboard and dispatches Ctrl+V,
+    falling back cleanly to SendInput Unicode typing on non-Windows hosts or clipboard lock.
+    """
+    if not text:
+        return
+    release_modifiers()
+    if _IS_WINDOWS and set_windows_clipboard_text(text):
+        time.sleep(0.025)
+        dispatch_hotkey(["ctrl", "v"])
+    else:
+        send_unicode_text(text)
 
 
 def resolve_ip_for_peer(peer_ip: str) -> str:
@@ -522,10 +664,18 @@ def handle_event(payload: dict) -> None:
         else:
             dispatch_hotkey([key])
 
-    elif event_type in ("type_text", "clipboard_sync"):
+    elif event_type == "type_text":
         text = str(payload.get("text", ""))
         if text:
             send_unicode_text(text)
+
+    elif event_type == "clipboard_sync":
+        text = str(payload.get("text", ""))
+        if text:
+            dispatch_clipboard_sync(text)
+
+    elif event_type == "release_all":
+        release_all_inputs()
 
     elif event_type == "media_control":
         action = str(payload.get("action", "")).strip().lower()
@@ -604,11 +754,25 @@ async def client_handler(websocket) -> None:
                 data = json.loads(message)
                 if not isinstance(data, dict):
                     continue
-                if data.get("type") == "ping":
+                msg_type = data.get("type")
+                if msg_type == "ping":
                     await websocket.send(json.dumps({
                         "type": "pong",
                         "ts": data.get("ts"),
                     }))
+                elif msg_type in ("eject", "shutdown_server"):
+                    print(f"[Eject] Shutdown requested by {remote}. Releasing all inputs & closing...")
+                    release_all_inputs()
+                    try:
+                        await websocket.send(json.dumps({"type": "eject_ack"}))
+                    except Exception:
+                        pass
+                    try:
+                        await websocket.close(1000, "Ejected by AirKey")
+                    except Exception:
+                        pass
+                    _request_eject_shutdown()
+                    break
                 else:
                     handle_event(data)
             except json.JSONDecodeError:
@@ -618,10 +782,13 @@ async def client_handler(websocket) -> None:
     except websockets.ConnectionClosed:
         pass
     finally:
-        print(f"[-] Phone disconnected: {remote}")
+        release_all_inputs()
+        print(f"[-] Phone disconnected (all held inputs released): {remote}")
 
 
 async def main() -> None:
+    global _shutdown_event
+    _shutdown_event = asyncio.Event()
     hostname = socket.gethostname()
     ips = detect_active_ipv4_addresses()
     loop = asyncio.get_running_loop()
@@ -643,6 +810,7 @@ async def main() -> None:
     print(f"  UDP Fast-Lane    : port {UDP_FASTLANE_PORT} (5-byte binary cursor/scroll)")
     print(f"  UDP Auto-Discover: port {UDP_DISCOVERY_PORT} (magic: {DISCOVERY_MAGIC})")
     print("  Input Injection  : " + ("Win32 user32.SendInput (Zero-Delay)" if _IS_WINDOWS else "POSIX Fallback"))
+    print("  Clipboard Sync   : Win32 CF_UNICODETEXT + Ctrl+V (Tamil & URLs Ready)")
     print("  Latency Telemetry: Application Ping/Pong + TCP_NODELAY + IP_TOS")
     print("  Unicode Typing   : UTF-16LE SendInput KEYEVENTF_UNICODE (Tamil Ready)")
     if ips:
@@ -652,7 +820,7 @@ async def main() -> None:
     else:
         print(f"  Listening on WS :{WS_PORT} / UDP :{UDP_FASTLANE_PORT}")
     print("=" * 66)
-    print("  Press Ctrl+C to stop server.\n")
+    print("  Press Ctrl+C to stop server, or tap Eject in AirKey.\n")
 
     try:
         async with websockets.serve(
@@ -663,8 +831,9 @@ async def main() -> None:
             ping_timeout=20,
             max_queue=64,
         ):
-            await asyncio.Future()
+            await _shutdown_event.wait()
     finally:
+        release_all_inputs()
         fastlane_transport.close()
         discovery_transport.close()
 
@@ -673,4 +842,8 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
+        release_all_inputs()
         print("\nServer stopped.")
+    if _eject_requested:
+        print("[Eject] AirKey PC Receiver closed cleanly.")
+        sys.exit(42)

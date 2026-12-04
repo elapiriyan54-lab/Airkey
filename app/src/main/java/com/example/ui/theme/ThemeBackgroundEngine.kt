@@ -468,39 +468,68 @@ object ThemeBackgroundEngine {
     }
 
     private fun renderAmberHoneyScene(canvas: Canvas, w: Float, h: Float) {
-        drawSoftGlowOrb(canvas, w * 0.3f, h * 0.25f, w * 0.52f, 0x88FFD166.toInt())
-        drawSoftGlowOrb(canvas, w * 0.78f, h * 0.78f, w * 0.48f, 0x77FF8C00)
+        drawSoftGlowOrb(canvas, w * 0.28f, h * 0.24f, w * 0.54f, 0x77FFB833)
+        drawSoftGlowOrb(canvas, w * 0.78f, h * 0.76f, w * 0.50f, 0x66D95D00)
+        drawSoftGlowOrb(canvas, w * 0.50f, h * 0.52f, w * 0.36f, 0x33FFD166)
         for (i in 0..5) {
             val wave = Path().apply {
-                moveTo(0f, h * (0.14f + i * 0.16f))
-                cubicTo(w * 0.35f, h * (0.04f + i * 0.18f), w * 0.65f, h * (0.5f + i * 0.14f), w, h * (0.20f + i * 0.17f))
+                moveTo(-20f, h * (0.12f + i * 0.16f))
+                cubicTo(w * 0.34f, h * (0.02f + i * 0.18f), w * 0.66f, h * (0.52f + i * 0.14f), w + 20f, h * (0.20f + i * 0.17f))
             }
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = 28f
-                maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
-                color = 0x66FFE08A
+                strokeWidth = 30f
+                maskFilter = BlurMaskFilter(20f, BlurMaskFilter.Blur.NORMAL)
+                shader = LinearGradient(
+                    0f, 0f, w, 0f,
+                    intArrayOf(0x00000000, 0x77E8841A, 0xAAFFE294.toInt(), 0x55C25506, 0x00000000),
+                    null, Shader.TileMode.CLAMP
+                )
             }
-            canvas.drawPath(wave, paint)
+            canvas.drawPath(wave, glowPaint)
+            val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 2.4f
+                color = 0x88FFE6A3.toInt()
+            }
+            canvas.drawPath(wave, rim)
         }
         val rng = Random(515)
-        repeat(34) {
-            drawWaterDroplet(canvas, w * rng.nextFloat(), h * rng.nextFloat(), 9f + rng.nextFloat() * 24f, 0xFFFFD166.toInt())
+        repeat(32) {
+            drawWaterDroplet(canvas, w * rng.nextFloat(), h * rng.nextFloat(), 8f + rng.nextFloat() * 22f, 0xFFFFCF61.toInt())
         }
     }
 
     private fun renderBerryMagentaScene(canvas: Canvas, w: Float, h: Float) {
-        drawSoftGlowOrb(canvas, w * 0.22f, h * 0.28f, w * 0.50f, 0x88FF4DB8.toInt())
-        drawSoftGlowOrb(canvas, w * 0.78f, h * 0.68f, w * 0.48f, 0x77C77DFF)
-        val rng = Random(808)
-        repeat(40) {
-            drawWaterDroplet(canvas, w * rng.nextFloat(), h * rng.nextFloat(), 9f + rng.nextFloat() * 28f, 0xFFFF85D0.toInt())
+        drawSoftGlowOrb(canvas, w * 0.22f, h * 0.28f, w * 0.50f, 0x77E836A3)
+        drawSoftGlowOrb(canvas, w * 0.78f, h * 0.68f, w * 0.50f, 0x669E47FF)
+        drawSoftGlowOrb(canvas, w * 0.48f, h * 0.48f, w * 0.34f, 0x33FF7AD6)
+        for (i in 0..4) {
+            val silk = Path().apply {
+                moveTo(-30f, h * (0.16f + i * 0.18f))
+                cubicTo(w * 0.30f, h * (0.04f + i * 0.16f), w * 0.70f, h * (0.58f - i * 0.12f), w + 30f, h * (0.28f + i * 0.14f))
+            }
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 34f
+                maskFilter = BlurMaskFilter(22f, BlurMaskFilter.Blur.NORMAL)
+                shader = LinearGradient(
+                    0f, 0f, w, 0f,
+                    intArrayOf(0x00000000, 0x66FF4DB8, 0x77C77DFF, 0x00000000),
+                    null, Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawPath(silk, p)
         }
-        val sparkle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xDDFFFFFF.toInt(); strokeWidth = 2.0f }
-        repeat(30) {
+        val rng = Random(808)
+        repeat(36) {
+            drawWaterDroplet(canvas, w * rng.nextFloat(), h * rng.nextFloat(), 9f + rng.nextFloat() * 26f, 0xFFFF8CE0.toInt())
+        }
+        val sparkle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt(); strokeWidth = 1.8f }
+        repeat(28) {
             val sx = w * rng.nextFloat()
             val sy = h * rng.nextFloat()
-            val sr = 5f + rng.nextFloat() * 7f
+            val sr = 4f + rng.nextFloat() * 6f
             canvas.drawLine(sx - sr, sy, sx + sr, sy, sparkle)
             canvas.drawLine(sx, sy - sr, sx, sy + sr, sparkle)
         }

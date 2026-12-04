@@ -962,8 +962,12 @@ internal fun ThemesSelectorTabContent(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                if (item.isLight) Color.White.copy(alpha = 0.35f)
-                                else Color.Black.copy(alpha = 0.32f)
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        if (item.isLight) Color.White.copy(alpha = 0.42f) else item.glassSurface.copy(alpha = 0.68f),
+                                        if (item.isLight) Color.White.copy(alpha = 0.26f) else item.glassSecondarySurface.copy(alpha = 0.42f)
+                                    )
+                                )
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {

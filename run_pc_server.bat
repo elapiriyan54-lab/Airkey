@@ -26,4 +26,13 @@ echo Native Win32 user32.SendInput is active (zero pyautogui mouse overhead).
 echo If Windows Defender Firewall prompts, allow Private and Public access.
 echo.
 python "%~dp0pc_receiver.py"
-pause
+set "AIRKEY_EXIT=%errorlevel%"
+if "%AIRKEY_EXIT%"=="42" (
+    exit 0
+)
+if not "%AIRKEY_EXIT%"=="0" (
+    echo.
+    echo [ERROR] AirKey Receiver exited with code %AIRKEY_EXIT%.
+    pause
+)
+exit /b %AIRKEY_EXIT%
