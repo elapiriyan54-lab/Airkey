@@ -156,7 +156,8 @@ data class AirKeySettings(
     val shortcutOrder: List<String> = emptyList(),
     val activeShortcutProfileId: String = ShortcutProfile.GENERAL_WINDOWS.id,
     val profileShortcutOrders: Map<String, List<String>> = emptyMap(),
-    val customBackgroundPath: String = ""
+    val customBackgroundPath: String = "",
+    val founderPhotoPath: String = ""
 ) {
     val effectiveSensitivity: Float
         get() = if (sniperModeEnabled) sensitivity * PRECISION_SNIPER_FACTOR else sensitivity

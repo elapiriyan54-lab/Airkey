@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -47,6 +48,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 class AirKeyViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -190,6 +192,9 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     private val _customBackgroundBitmap = MutableStateFlow<Bitmap?>(null)
     val customBackgroundBitmap: StateFlow<Bitmap?> = _customBackgroundBitmap.asStateFlow()
 
+    private val _founderPhotoBitmap = MutableStateFlow<Bitmap?>(null)
+    val founderPhotoBitmap: StateFlow<Bitmap?> = _founderPhotoBitmap.asStateFlow()
+
     private val _latchedModifiers = MutableStateFlow<Set<String>>(emptySet())
     val latchedModifiers: StateFlow<Set<String>> = _latchedModifiers.asStateFlow()
 
@@ -217,6 +222,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch {
             loadCustomBackground(initialSettings.customBackgroundPath)
+            loadFounderPhoto(initialSettings.founderPhotoPath)
         }
 
         // Keep DataStore in sync while preserving synchronous atomic updates
@@ -230,6 +236,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
                     keyUpEnabled = cfg.keyUpSoundEnabled
                 )
                 loadCustomBackground(cfg.customBackgroundPath)
+                loadFounderPhoto(cfg.founderPhotoPath)
             }
         }
 
@@ -272,6 +279,22 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
             if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
         }
         _customBackgroundBitmap.value = decoded
+    }
+
+    private suspend fun loadFounderPhoto(path: String) {
+        if (path.isBlank()) {
+            _founderPhotoBitmap.value = null
+            return
+        }
+        val decoded = withContext(Dispatchers.IO) {
+            try {
+                val file = File(path)
+                if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+            } catch (_: Exception) {
+                null
+            }
+        }
+        _founderPhotoBitmap.value = decoded
     }
 
     fun switchMode(mode: InputMode) {
@@ -597,6 +620,50 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         _customBackgroundBitmap.value = null
         viewModelScope.launch {
             settingsStore.updateCustomBackgroundPath("")
+        }
+    }
+
+    fun saveFounderPhotoFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                try {
+                    val ctx = getApplication<Application>()
+                    val target = File(ctx.filesDir, "founder_photo.jpg")
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(target).use { output ->
+                            input.copyTo(output)
+                        }
+                    } ?: return@withContext null
+                    val decoded = BitmapFactory.decodeFile(target.absolutePath)
+                    if (decoded == null) {
+                        target.delete()
+                        null
+                    } else {
+                        target.absolutePath
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (!savedPath.isNullOrBlank()) {
+                _settings.value = _settings.value.copy(founderPhotoPath = savedPath)
+                settingsStore.updateFounderPhotoPath(savedPath)
+                loadFounderPhoto(savedPath)
+            }
+        }
+    }
+
+    fun clearFounderPhoto() {
+        val oldPath = _settings.value.founderPhotoPath
+        _settings.value = _settings.value.copy(founderPhotoPath = "")
+        _founderPhotoBitmap.value = null
+        viewModelScope.launch {
+            if (oldPath.isNotBlank()) {
+                withContext(Dispatchers.IO) {
+                    try { File(oldPath).delete() } catch (_: Exception) {}
+                }
+            }
+            settingsStore.updateFounderPhotoPath("")
         }
     }
 

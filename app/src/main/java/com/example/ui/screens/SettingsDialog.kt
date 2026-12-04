@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -32,9 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.model.AirKeySettings
 import com.example.model.BondedBtDevice
 import com.example.model.ConnectionDiagnostics
@@ -61,8 +69,11 @@ fun SettingsDialog(
     activeShortcutProfile: ShortcutProfile,
     shortcuts: List<WindowsShortcut>,
     hasCustomBackground: Boolean,
+    founderPhotoBitmap: Bitmap?,
+    hasCustomFounderPhoto: Boolean,
     httpServerUrl: String?,
     pcServerStatusMessage: String?,
+    initialTab: Int = 0,
     onDismiss: () -> Unit,
     onSwitchConnectionMode: (ConnectionMode) -> Unit,
     onRunWifiDiscovery: () -> Unit,
@@ -94,9 +105,11 @@ fun SettingsDialog(
     onDownloadPyOnly: () -> Unit,
     onDownloadBatOnly: () -> Unit,
     onSharePcFiles: () -> Unit,
-    onToggleWifiHttpServer: () -> Unit
+    onToggleWifiHttpServer: () -> Unit,
+    onPickFounderPhotoUri: (Uri) -> Unit,
+    onResetFounderPhoto: () -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 5)) }
     var hostnameInput by remember(settings.preferredHostname) { mutableStateOf(settings.preferredHostname) }
     var ipInput by remember(settings.ipAddress) { mutableStateOf(settings.ipAddress) }
     var portInput by remember(settings.port) { mutableStateOf(settings.port.toString()) }
@@ -130,7 +143,7 @@ fun SettingsDialog(
                         .fillMaxSize()
                         .padding(14.dp)
                 ) {
-                    // Header + 4 Landscape Tabs + Close Button
+                    // Header + 6 Scrollable Landscape Tabs + Close Button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -146,14 +159,32 @@ fun SettingsDialog(
                                 tint = theme.accentPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
-                            Text(
-                                text = "AirKey Settings",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = theme.textPrimary
-                            )
+                            Column {
+                                Text(
+                                    text = "AirKey Settings",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = theme.textPrimary,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "${stringResource(R.string.brand_company_name)} · ${stringResource(R.string.brand_developer_credit)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = theme.accentSecondary,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 10.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             SettingsTabChip(
                                 title = "Connection",
                                 selected = selectedTab == 0,
@@ -181,6 +212,20 @@ fun SettingsDialog(
                                 theme = theme,
                                 onClick = { selectedTab = 3 },
                                 testTag = "settings_tab_shortcuts_pc"
+                            )
+                            SettingsTabChip(
+                                title = stringResource(R.string.tab_user_manual),
+                                selected = selectedTab == 4,
+                                theme = theme,
+                                onClick = { selectedTab = 4 },
+                                testTag = "settings_tab_user_manual"
+                            )
+                            SettingsTabChip(
+                                title = stringResource(R.string.tab_founder_about),
+                                selected = selectedTab == 5,
+                                theme = theme,
+                                onClick = { selectedTab = 5 },
+                                testTag = "settings_tab_founder_qubit"
                             )
                         }
 
@@ -269,6 +314,21 @@ fun SettingsDialog(
                             onDownloadBatOnly = onDownloadBatOnly,
                             onSharePcFiles = onSharePcFiles,
                             onToggleWifiHttpServer = onToggleWifiHttpServer
+                        )
+
+                        4 -> UserManualTabContent(
+                            theme = theme,
+                            onJumpToFounderTab = { selectedTab = 5 },
+                            onJumpToShortcutsPcTab = { selectedTab = 3 }
+                        )
+
+                        5 -> FounderAndCompanyTabContent(
+                            theme = theme,
+                            founderPhotoBitmap = founderPhotoBitmap,
+                            hasCustomFounderPhoto = hasCustomFounderPhoto,
+                            onPickFounderPhotoUri = onPickFounderPhotoUri,
+                            onResetFounderPhoto = onResetFounderPhoto,
+                            onOpenUserManual = { selectedTab = 4 }
                         )
                     }
                 }

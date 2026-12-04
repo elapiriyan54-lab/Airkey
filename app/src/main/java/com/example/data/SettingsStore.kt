@@ -48,6 +48,7 @@ class SettingsStore(private val context: Context) {
         val ACTIVE_SHORTCUT_PROFILE = stringPreferencesKey("active_shortcut_profile")
         val PROFILE_SHORTCUT_ORDERS = stringPreferencesKey("profile_shortcut_orders")
         val CUSTOM_BG_PATH = stringPreferencesKey("custom_bg_path")
+        val FOUNDER_PHOTO_PATH = stringPreferencesKey("founder_photo_path")
     }
 
     /**
@@ -101,7 +102,8 @@ class SettingsStore(private val context: Context) {
             shortcutOrder = parsedOrder,
             activeShortcutProfileId = activeProfileId,
             profileShortcutOrders = profileOrders,
-            customBackgroundPath = syncPrefs.getString("custom_bg_path", "") ?: ""
+            customBackgroundPath = syncPrefs.getString("custom_bg_path", "") ?: "",
+            founderPhotoPath = syncPrefs.getString("founder_photo_path", "") ?: ""
         )
     }
 
@@ -159,7 +161,10 @@ class SettingsStore(private val context: Context) {
             shortcutOrder = parsedOrder,
             activeShortcutProfileId = resolvedProfileId,
             profileShortcutOrders = resolvedProfileOrders,
-            customBackgroundPath = prefs[Keys.CUSTOM_BG_PATH] ?: fallback.customBackgroundPath
+            customBackgroundPath = prefs[Keys.CUSTOM_BG_PATH] ?: fallback.customBackgroundPath,
+            founderPhotoPath = syncPrefs.getString("founder_photo_path", null)
+                ?: prefs[Keys.FOUNDER_PHOTO_PATH]
+                ?: fallback.founderPhotoPath
         )
     }
 
@@ -297,6 +302,13 @@ class SettingsStore(private val context: Context) {
         syncPrefs.edit().putString("custom_bg_path", path).commit()
         withContext(NonCancellable) {
             context.dataStore.edit { prefs -> prefs[Keys.CUSTOM_BG_PATH] = path }
+        }
+    }
+
+    suspend fun updateFounderPhotoPath(path: String) {
+        syncPrefs.edit().putString("founder_photo_path", path).commit()
+        withContext(NonCancellable) {
+            context.dataStore.edit { prefs -> prefs[Keys.FOUNDER_PHOTO_PATH] = path }
         }
     }
 

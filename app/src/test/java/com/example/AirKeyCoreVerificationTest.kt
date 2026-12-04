@@ -9,12 +9,15 @@ import com.example.model.ConnectionDiagnostics
 import com.example.model.ConnectionMode
 import com.example.model.ConnectionState
 import com.example.model.DeckSubMode
+import com.example.model.DeveloperIdentity
 import com.example.model.DiscoveredLaptop
 import com.example.model.InputCommand
 import com.example.model.KeyboardLanguage
+import com.example.model.ManualCategory
 import com.example.model.MechanicalSoundProfile
 import com.example.model.PRECISION_SNIPER_FACTOR
 import com.example.model.ShortcutProfile
+import com.example.model.UserManualRepository
 import com.example.network.BluetoothHidManager
 import com.example.network.InputDispatchEngine
 import com.example.network.UdpFastLaneClient
@@ -333,5 +336,49 @@ class AirKeyCoreVerificationTest {
         } finally {
             bt.shutdown()
         }
+    }
+
+    @Test
+    fun userManualCoversAllFiveTopicsWithDrawablesAndFounderQubitIdentityPersists() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        // App name stays AirKey while Qubit / Developer by Elapiriyan & contact details match
+        assertEquals("AirKey", context.getString(R.string.app_name))
+        assertEquals("Qubit", context.getString(R.string.brand_company_name))
+        assertEquals("Software & IT Solutions • Kilinochchi, Sri Lanka", context.getString(R.string.brand_company_subtitle))
+        assertEquals("Developer by Elapiriyan", context.getString(R.string.brand_developer_credit))
+        assertEquals("Founder & Developer", context.getString(R.string.brand_founder_role))
+        assertEquals("Mariyaseelan Ezhappiriyan", context.getString(R.string.brand_founder_name))
+        assertEquals("https://qubit.gt.tc", context.getString(R.string.brand_website_url))
+        assertEquals("+94 70 454 6496", context.getString(R.string.brand_phone_number))
+        assertEquals("qubit.lanka.it@gmail.com", context.getString(R.string.brand_email_id))
+        assertEquals("© 2026 Qubit. All rights reserved.", context.getString(R.string.brand_copyright))
+
+        assertEquals("Qubit", DeveloperIdentity.COMPANY_NAME)
+        assertEquals("Software & IT Solutions • Kilinochchi, Sri Lanka", DeveloperIdentity.COMPANY_SUBTITLE)
+        assertEquals("Founder & Developer", DeveloperIdentity.ROLE_LABEL)
+        assertEquals("Developer by Elapiriyan", DeveloperIdentity.DEVELOPER_CREDIT)
+        assertEquals("Mariyaseelan Ezhappiriyan", DeveloperIdentity.FULL_NAME)
+        assertEquals("https://qubit.gt.tc", DeveloperIdentity.WEBSITE_URL)
+        assertEquals("+94 70 454 6496", DeveloperIdentity.PHONE_NUMBER)
+        assertEquals("qubit.lanka.it@gmail.com", DeveloperIdentity.EMAIL_ID)
+        assertEquals("© 2026 Qubit. All rights reserved.", DeveloperIdentity.COPYRIGHT)
+
+        // User Manual sections cover all 5 categories with valid steps and bundled drawable IDs
+        val sections = UserManualRepository.sections
+        assertEquals(ManualCategory.entries.size, sections.size)
+        assertEquals(ManualCategory.entries.toSet(), sections.map { it.category }.toSet())
+        sections.forEach { section ->
+            assertTrue("${section.category} must have highlights", section.highlights.isNotEmpty())
+            assertTrue("${section.category} must have step-by-step items", section.steps.size >= 3)
+            assertTrue("${section.category} drawable resource ID must be valid", section.illustrationRes != 0)
+        }
+
+        // Founder custom photo path persistence
+        val store = SettingsStore(context)
+        store.updateFounderPhotoPath("/data/user/0/com.example/files/founder_portrait.jpg")
+        val restored = SettingsStore(context).readInitialSettingsSync()
+        assertEquals("/data/user/0/com.example/files/founder_portrait.jpg", restored.founderPhotoPath)
+        store.updateFounderPhotoPath("")
     }
 }

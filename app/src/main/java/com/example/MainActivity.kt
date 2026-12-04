@@ -84,6 +84,7 @@ private fun AirKeyRoot(
     val inputMode by airKeyViewModel.inputMode.collectAsStateWithLifecycle()
     val activeTooltip by airKeyViewModel.activeTooltipShortcut.collectAsStateWithLifecycle()
     val customBg by airKeyViewModel.customBackgroundBitmap.collectAsStateWithLifecycle()
+    val founderPhoto by airKeyViewModel.founderPhotoBitmap.collectAsStateWithLifecycle()
     val latchedModifiers by airKeyViewModel.latchedModifiers.collectAsStateWithLifecycle()
     val capsLockOn by airKeyViewModel.capsLockOn.collectAsStateWithLifecycle()
     val fnModeOn by airKeyViewModel.fnModeOn.collectAsStateWithLifecycle()
@@ -222,6 +223,8 @@ private fun AirKeyRoot(
                     activeShortcutProfile = activeShortcutProfile,
                     shortcuts = shortcuts,
                     hasCustomBackground = customBg != null,
+                    founderPhotoBitmap = founderPhoto,
+                    hasCustomFounderPhoto = founderPhoto != null,
                     httpServerUrl = httpServerUrl,
                     pcServerStatusMessage = pcServerStatusMessage,
                     onDismiss = {
@@ -297,7 +300,9 @@ private fun AirKeyRoot(
                             }
                         }
                     },
-                    onToggleWifiHttpServer = airKeyViewModel::toggleWifiHttpServer
+                    onToggleWifiHttpServer = airKeyViewModel::toggleWifiHttpServer,
+                    onPickFounderPhotoUri = airKeyViewModel::saveFounderPhotoFromUri,
+                    onResetFounderPhoto = airKeyViewModel::clearFounderPhoto
                 )
             }
 

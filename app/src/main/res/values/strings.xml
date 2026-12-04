@@ -12,4 +12,17 @@
     <string name="cd_trackpad_mode">Switch to Trackpad Mode</string>
     <string name="cd_ai_studio">Open AI Voice &amp; Wallpaper Studio</string>
     <string name="cd_connection_indicator">WebSocket Connection Status</string>
+    <string name="brand_company_name">Qubit</string>
+    <string name="brand_company_subtitle">Software &amp; IT Solutions • Kilinochchi, Sri Lanka</string>
+    <string name="brand_developer_credit">Developer by Elapiriyan</string>
+    <string name="brand_founder_role">Founder &amp; Developer</string>
+    <string name="brand_founder_name">Mariyaseelan Ezhappiriyan</string>
+    <string name="brand_website_url">https://qubit.gt.tc</string>
+    <string name="brand_phone_number">+94 70 454 6496</string>
+    <string name="brand_email_id">qubit.lanka.it@gmail.com</string>
+    <string name="brand_copyright">© 2026 Qubit. All rights reserved.</string>
+    <string name="tab_user_manual">User Manual</string>
+    <string name="tab_founder_about">About • Qubit</string>
+    <string name="cd_founder_photo">Founder and Developer Portrait</string>
+    <string name="cd_manual_illustration">User Manual Feature Illustration</string>
 </resources>
