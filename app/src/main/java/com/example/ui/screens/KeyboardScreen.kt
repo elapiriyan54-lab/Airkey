@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TouchApp
@@ -62,6 +66,8 @@ import com.example.model.ConnectionMode
 import com.example.model.ConnectionState
 import com.example.model.KeyboardLanguage
 import com.example.ui.components.LiquidGlassPanel
+import com.example.ui.components.SkeuomorphicLedDot
+import com.example.ui.components.SkeuomorphicRecessedWell
 import com.example.ui.theme.AirKeyThemeStyle
 
 @Composable
@@ -83,6 +89,7 @@ fun KeyboardScreen(
     onSwitchToTrackpad: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAiStudio: () -> Unit,
+    onOpenEject: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val currentSwitchToTrackpad by rememberUpdatedState(onSwitchToTrackpad)
@@ -130,7 +137,8 @@ fun KeyboardScreen(
                 onToggleLanguage = onToggleLanguage,
                 onDoubleTapZone = onSwitchToTrackpad,
                 onOpenAiStudio = onOpenAiStudio,
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                onOpenEject = onOpenEject
             )
 
             // Helpful clickable banner when Tamil Unicode mode is active over Bluetooth HID
@@ -180,48 +188,56 @@ fun KeyboardScreen(
                 }
             }
 
-            // 6 Responsive Liquid Glass Keyboard Rows (English QWERTY or Full Tamil Unicode)
-            Column(
+            // 6 Responsive 3D Mechanical Keycap Rows inside a Milled Skeuomorphic Keyboard Tray
+            SkeuomorphicRecessedWell(
+                theme = theme,
+                cornerRadius = 16.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                    .weight(1f)
             ) {
-                rows.forEachIndexed { rowIndex, rowKeys ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        rowKeys.forEachIndexed { colIndex, spec ->
-                            val isLatched = when {
-                                spec.isLanguageKey -> isTamil
-                                spec.code == "capslock" -> capsLockOn
-                                spec.code == "fn" -> fnModeOn
-                                else -> spec.code in latchedModifiers
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    rows.forEachIndexed { rowIndex, rowKeys ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            rowKeys.forEachIndexed { colIndex, spec ->
+                                val isLatched = when {
+                                    spec.isLanguageKey -> isTamil
+                                    spec.code == "capslock" -> capsLockOn
+                                    spec.code == "fn" -> fnModeOn
+                                    else -> spec.code in latchedModifiers
+                                }
+                                LiquidGlassKeycap(
+                                    spec = spec,
+                                    theme = theme,
+                                    glowIntensity = settings.glowIntensity,
+                                    shiftActive = !isTamil && shiftActive,
+                                    isLatched = isLatched,
+                                    isTamilMode = isTamil,
+                                    indexSalt = rowIndex * 17 + colIndex,
+                                    onKeyDownSound = onKeyDownSound,
+                                    onKeyUpSound = onKeyUpSound,
+                                    onTap = {
+                                        when {
+                                            spec.isLanguageKey -> onToggleLanguage()
+                                            isTamil -> onTamilKeyTap(spec.code, spec.isTamilVowelSign)
+                                            else -> onKeyTap(spec.code)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(spec.weight)
+                                        .fillMaxHeight()
+                                )
                             }
-                            LiquidGlassKeycap(
-                                spec = spec,
-                                theme = theme,
-                                glowIntensity = settings.glowIntensity,
-                                shiftActive = !isTamil && shiftActive,
-                                isLatched = isLatched,
-                                isTamilMode = isTamil,
-                                indexSalt = rowIndex * 17 + colIndex,
-                                onKeyDownSound = onKeyDownSound,
-                                onKeyUpSound = onKeyUpSound,
-                                onTap = {
-                                    when {
-                                        spec.isLanguageKey -> onToggleLanguage()
-                                        isTamil -> onTamilKeyTap(spec.code, spec.isTamilVowelSign)
-                                        else -> onKeyTap(spec.code)
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(spec.weight)
-                                    .fillMaxHeight()
-                            )
                         }
                     }
                 }
@@ -242,7 +258,8 @@ private fun KeyboardHeaderBar(
     onToggleLanguage: () -> Unit,
     onDoubleTapZone: () -> Unit,
     onOpenAiStudio: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenEject: () -> Unit
 ) {
     val currentSwitch by rememberUpdatedState(onDoubleTapZone)
     val connected = connectionState is ConnectionState.Connected
@@ -256,11 +273,12 @@ private fun KeyboardHeaderBar(
 
     LiquidGlassPanel(
         theme = theme,
-        glowIntensity = settings.glowIntensity * 0.6f,
+        glowIntensity = settings.glowIntensity * 0.65f,
         cornerRadius = 14.dp,
+        showCornerScrews = true,
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(42.dp)
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { currentSwitch() })
             }
@@ -269,69 +287,80 @@ private fun KeyboardHeaderBar(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f, fill = false)
+            SkeuomorphicRecessedWell(
+                theme = theme,
+                cornerRadius = 9.dp,
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .height(28.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(dotColor)
-                )
-                Text(
-                    text = if (isTamil) "AirKey தமிழ்" else "AirKey Keyboard",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = theme.accentPrimary,
-                    maxLines = 1
-                )
-                val targetName = when (connectionState) {
-                    is ConnectionState.Connected -> connectionState.targetLabel
-                    is ConnectionState.Discovering -> "Discovering Host…"
-                    is ConnectionState.Reconnecting -> "Reconnecting #${connectionState.attempt}…"
-                    else -> null
-                }
-                val rttSuffix = if (settings.connectionMode == ConnectionMode.WIFI_5GHZ &&
-                    diagnostics.latencyMs != null && connected
-                ) " • ${diagnostics.healthLabel} ~${diagnostics.latencyMs}ms" else ""
-                Text(
-                    text = "• ${settings.connectionMode.shortLabel}" +
-                        (if (!targetName.isNullOrBlank()) " ($targetName)" else "") +
-                        rttSuffix,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (connected) theme.textPrimary else theme.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!isTamil && fnModeOn) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                ) {
+                    SkeuomorphicLedDot(
+                        color = dotColor,
+                        isLit = true,
+                        size = 8.dp
+                    )
                     Text(
-                        text = "• FN MEDIA",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = theme.accentSecondary,
+                        text = if (isTamil) "AirKey தமிழ்" else "AirKey Deck",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = theme.accentPrimary,
                         maxLines = 1
                     )
+                    val targetName = when (connectionState) {
+                        is ConnectionState.Connected -> connectionState.targetLabel
+                        is ConnectionState.Discovering -> "Discovering Host…"
+                        is ConnectionState.Reconnecting -> "Reconnecting #${connectionState.attempt}…"
+                        else -> null
+                    }
+                    val rttSuffix = if (settings.connectionMode == ConnectionMode.WIFI_5GHZ &&
+                        diagnostics.latencyMs != null && connected
+                    ) " • ${diagnostics.healthLabel} ~${diagnostics.latencyMs}ms" else ""
+                    Text(
+                        text = "• ${settings.connectionMode.shortLabel}" +
+                            (if (!targetName.isNullOrBlank()) " ($targetName)" else "") +
+                            rttSuffix,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (connected) theme.textPrimary else theme.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!isTamil && fnModeOn) {
+                        Text(
+                            text = "• FN",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = theme.accentSecondary,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
             if (isTamil && tamilComposePreview.isNotBlank()) {
-                Box(
+                SkeuomorphicRecessedWell(
+                    theme = theme,
+                    cornerRadius = 8.dp,
+                    fillColor = theme.accentSecondary.copy(alpha = 0.22f),
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(theme.accentSecondary.copy(alpha = 0.20f))
-                        .border(1.dp, theme.accentSecondary.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                        .padding(horizontal = 6.dp)
+                        .height(26.dp)
                         .testTag("tamil_compose_preview_pill")
                 ) {
                     Text(
                         text = tamilComposePreview,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = theme.textPrimary,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp)
                     )
                 }
             } else {
@@ -344,7 +373,10 @@ private fun KeyboardHeaderBar(
                     style = MaterialTheme.typography.labelSmall,
                     color = theme.textSecondary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(0.9f, fill = false)
+                        .padding(horizontal = 8.dp)
                 )
             }
 
@@ -352,21 +384,48 @@ private fun KeyboardHeaderBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Quick EN <-> தமிழ் Language Switcher Pill
+                // Physical Raised EN <-> தமிழ் Switcher Key
+                val langInteraction = remember { MutableInteractionSource() }
+                val langPressed by langInteraction.collectIsPressedAsState()
+                val langRim = if (isTamil) theme.accentSecondary else theme.accentPrimary
                 Box(
                     modifier = Modifier
                         .height(28.dp)
+                        .offset(y = if (langPressed) 1.5.dp else 0.dp)
+                        .drawBehind {
+                            if (!langPressed) {
+                                drawRoundRect(
+                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.48f),
+                                    topLeft = Offset(0f, 1.5.dp.toPx()),
+                                    size = Size(size.width, size.height),
+                                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                                )
+                            }
+                        }
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (isTamil) theme.accentSecondary.copy(alpha = 0.24f)
-                            else theme.accentPrimary.copy(alpha = 0.14f)
+                            Brush.verticalGradient(
+                                when {
+                                    langPressed && isTamil -> listOf(theme.accentSecondary.copy(alpha = 0.14f), theme.accentSecondary.copy(alpha = 0.34f))
+                                    langPressed -> listOf(theme.accentPrimary.copy(alpha = 0.10f), theme.accentPrimary.copy(alpha = 0.28f))
+                                    isTamil -> listOf(theme.accentSecondary.copy(alpha = 0.34f), theme.accentSecondary.copy(alpha = 0.14f))
+                                    else -> listOf(theme.accentPrimary.copy(alpha = 0.24f), theme.accentPrimary.copy(alpha = 0.10f))
+                                }
+                            )
                         )
                         .border(
                             width = 1.dp,
-                            color = (if (isTamil) theme.accentSecondary else theme.accentPrimary).copy(alpha = 0.45f),
+                            brush = Brush.verticalGradient(
+                                if (langPressed) listOf(Color.Black.copy(alpha = 0.72f), langRim)
+                                else listOf(langRim, Color.Black.copy(alpha = 0.65f))
+                            ),
                             shape = RoundedCornerShape(8.dp)
                         )
-                        .clickable(onClick = onToggleLanguage)
+                        .clickable(
+                            interactionSource = langInteraction,
+                            indication = null,
+                            onClick = onToggleLanguage
+                        )
                         .padding(horizontal = 8.dp)
                         .testTag("keyboard_language_chip"),
                     contentAlignment = Alignment.Center
@@ -375,10 +434,15 @@ private fun KeyboardHeaderBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        SkeuomorphicLedDot(
+                            color = langRim,
+                            isLit = isTamil,
+                            size = 6.dp
+                        )
                         Icon(
                             imageVector = Icons.Default.Language,
                             contentDescription = "Toggle English and Tamil keyboard",
-                            tint = if (isTamil) theme.accentSecondary else theme.accentPrimary,
+                            tint = langRim,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
@@ -389,13 +453,42 @@ private fun KeyboardHeaderBar(
                     }
                 }
 
+                val padInteraction = remember { MutableInteractionSource() }
+                val padPressed by padInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
                         .height(28.dp)
+                        .offset(y = if (padPressed) 1.5.dp else 0.dp)
+                        .drawBehind {
+                            if (!padPressed) {
+                                drawRoundRect(
+                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.48f),
+                                    topLeft = Offset(0f, 1.5.dp.toPx()),
+                                    size = Size(size.width, size.height),
+                                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                                )
+                            }
+                        }
                         .clip(RoundedCornerShape(8.dp))
-                        .background(theme.accentPrimary.copy(alpha = 0.16f))
-                        .border(1.dp, theme.accentPrimary.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .clickable(onClick = onDoubleTapZone)
+                        .background(
+                            Brush.verticalGradient(
+                                if (padPressed) listOf(theme.accentPrimary.copy(alpha = 0.10f), theme.accentPrimary.copy(alpha = 0.28f))
+                                else listOf(theme.accentPrimary.copy(alpha = 0.26f), theme.accentPrimary.copy(alpha = 0.10f))
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                if (padPressed) listOf(Color.Black.copy(alpha = 0.72f), theme.glassSpecularTop.copy(alpha = 0.6f))
+                                else listOf(theme.glassSpecularTop.copy(alpha = 0.7f), Color.Black.copy(alpha = 0.65f))
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable(
+                            interactionSource = padInteraction,
+                            indication = null,
+                            onClick = onDoubleTapZone
+                        )
                         .padding(horizontal = 8.dp)
                         .testTag("switch_trackpad_button"),
                     contentAlignment = Alignment.Center
@@ -412,18 +505,48 @@ private fun KeyboardHeaderBar(
                         )
                         Text(
                             text = "Pad",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = theme.textPrimary
                         )
                     }
                 }
 
+                val aiInteraction = remember { MutableInteractionSource() }
+                val aiPressed by aiInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
                         .size(28.dp)
+                        .offset(y = if (aiPressed) 1.5.dp else 0.dp)
+                        .drawBehind {
+                            if (!aiPressed) {
+                                drawRoundRect(
+                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.48f),
+                                    topLeft = Offset(0f, 1.5.dp.toPx()),
+                                    size = Size(size.width, size.height),
+                                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                                )
+                            }
+                        }
                         .clip(RoundedCornerShape(8.dp))
-                        .background(theme.accentPrimary.copy(alpha = 0.14f))
-                        .clickable(onClick = onOpenAiStudio)
+                        .background(
+                            Brush.verticalGradient(
+                                if (aiPressed) listOf(theme.accentPrimary.copy(alpha = 0.10f), theme.accentPrimary.copy(alpha = 0.28f))
+                                else listOf(theme.accentPrimary.copy(alpha = 0.24f), theme.accentPrimary.copy(alpha = 0.10f))
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                if (aiPressed) listOf(Color.Black.copy(alpha = 0.72f), theme.glassSpecularTop.copy(alpha = 0.6f))
+                                else listOf(theme.glassSpecularTop.copy(alpha = 0.65f), Color.Black.copy(alpha = 0.65f))
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable(
+                            interactionSource = aiInteraction,
+                            indication = null,
+                            onClick = onOpenAiStudio
+                        )
                         .testTag("keyboard_ai_button"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -435,12 +558,42 @@ private fun KeyboardHeaderBar(
                     )
                 }
 
+                val settingsInteraction = remember { MutableInteractionSource() }
+                val settingsPressed by settingsInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
                         .size(28.dp)
+                        .offset(y = if (settingsPressed) 1.5.dp else 0.dp)
+                        .drawBehind {
+                            if (!settingsPressed) {
+                                drawRoundRect(
+                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.48f),
+                                    topLeft = Offset(0f, 1.5.dp.toPx()),
+                                    size = Size(size.width, size.height),
+                                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                                )
+                            }
+                        }
                         .clip(RoundedCornerShape(8.dp))
-                        .background(theme.accentPrimary.copy(alpha = 0.14f))
-                        .clickable(onClick = onOpenSettings)
+                        .background(
+                            Brush.verticalGradient(
+                                if (settingsPressed) listOf(theme.accentPrimary.copy(alpha = 0.10f), theme.accentPrimary.copy(alpha = 0.28f))
+                                else listOf(theme.accentPrimary.copy(alpha = 0.24f), theme.accentPrimary.copy(alpha = 0.10f))
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                if (settingsPressed) listOf(Color.Black.copy(alpha = 0.72f), theme.glassSpecularTop.copy(alpha = 0.6f))
+                                else listOf(theme.glassSpecularTop.copy(alpha = 0.65f), Color.Black.copy(alpha = 0.65f))
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable(
+                            interactionSource = settingsInteraction,
+                            indication = null,
+                            onClick = onOpenSettings
+                        )
                         .testTag("keyboard_settings_button"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -450,6 +603,66 @@ private fun KeyboardHeaderBar(
                         tint = theme.accentPrimary,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+
+                val ejectInteraction = remember { MutableInteractionSource() }
+                val ejectPressed by ejectInteraction.collectIsPressedAsState()
+                val ejectTint = Color(0xFFFF5C77)
+                Box(
+                    modifier = Modifier
+                        .height(28.dp)
+                        .offset(y = if (ejectPressed) 1.5.dp else 0.dp)
+                        .drawBehind {
+                            if (!ejectPressed) {
+                                drawRoundRect(
+                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.48f),
+                                    topLeft = Offset(0f, 1.5.dp.toPx()),
+                                    size = Size(size.width, size.height),
+                                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                                )
+                            }
+                        }
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                if (ejectPressed) listOf(ejectTint.copy(alpha = 0.12f), ejectTint.copy(alpha = 0.34f))
+                                else listOf(ejectTint.copy(alpha = 0.28f), ejectTint.copy(alpha = 0.12f))
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                if (ejectPressed) listOf(Color.Black.copy(alpha = 0.72f), ejectTint.copy(alpha = 0.7f))
+                                else listOf(ejectTint.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.65f))
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable(
+                            interactionSource = ejectInteraction,
+                            indication = null,
+                            onClick = onOpenEject
+                        )
+                        .padding(horizontal = 8.dp)
+                        .testTag("keyboard_eject_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Eject,
+                            contentDescription = "Eject AirKey & Close PC Receiver",
+                            tint = ejectTint,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Eject",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = theme.textPrimary,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -475,15 +688,15 @@ private fun LiquidGlassKeycap(
     val currentOnKeyUpSound by rememberUpdatedState(onKeyUpSound)
     val currentOnTap by rememberUpdatedState(onTap)
 
-    val cornerRadius = 11.dp
+    val cornerRadius = 10.dp
     val shape = RoundedCornerShape(cornerRadius)
     val baseGradient = when {
         spec.isLanguageKey -> listOf(
-            theme.accentSecondary.copy(alpha = 0.28f),
+            theme.accentSecondary.copy(alpha = 0.34f),
             theme.keycapGradient.last()
         )
         spec.isTamilVowelSign -> listOf(
-            theme.accentPrimary.copy(alpha = 0.22f),
+            theme.accentPrimary.copy(alpha = 0.26f),
             theme.keycapGradient.last()
         )
         theme.pillColors.size > 1 -> {
@@ -496,17 +709,21 @@ private fun LiquidGlassKeycap(
     val activeGlow = when {
         pressed || isLatched -> 0.45f
         spec.isLanguageKey -> 0.22f
-        else -> 0.12f
+        else -> 0.10f
     }
-    val borderBrush = when {
-        pressed || isLatched || spec.isLanguageKey -> Brush.linearGradient(
-            listOf(theme.accentPrimary, theme.accentSecondary, theme.accentPrimary)
-        )
-        spec.isTamilVowelSign -> Brush.linearGradient(
-            listOf(theme.accentPrimary.copy(alpha = 0.72f), theme.borderColors.last())
-        )
-        else -> Brush.linearGradient(theme.borderColors)
+    val topRimColor = when {
+        pressed || isLatched -> Color.Black.copy(alpha = 0.72f)
+        spec.isLanguageKey -> theme.accentSecondary.copy(alpha = 0.92f)
+        spec.isTamilVowelSign -> theme.accentPrimary.copy(alpha = 0.86f)
+        else -> theme.glassSpecularTop.copy(alpha = 0.85f)
     }
+    val bottomRimColor = when {
+        pressed || isLatched -> theme.accentPrimary.copy(alpha = 0.85f)
+        else -> Color.Black.copy(alpha = 0.82f)
+    }
+    val borderBrush = Brush.verticalGradient(
+        listOf(topRimColor, theme.borderColors.first().copy(alpha = 0.55f), bottomRimColor)
+    )
 
     val displayText = if (shiftActive && spec.shiftLabel != null) {
         spec.shiftLabel
@@ -516,12 +733,23 @@ private fun LiquidGlassKeycap(
 
     Box(
         modifier = modifier
+            .offset(y = if (pressed) 2.dp else 0.dp)
             .drawBehind {
                 val r = cornerRadius.toPx()
-                val spread = (if (pressed || isLatched) 4.dp else 2.dp).toPx()
+                // Cast 3D keycap skirt & housing shadow below unpressed keycap
+                if (!pressed) {
+                    val skirtDrop = 2.8.dp.toPx()
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = if (theme.isLight) 0.26f else 0.62f),
+                        topLeft = Offset(0f, skirtDrop),
+                        size = Size(size.width, size.height),
+                        cornerRadius = CornerRadius(r, r)
+                    )
+                }
+                val spread = (if (pressed || isLatched) 4.5.dp else 1.8.dp).toPx()
                 drawRoundRect(
                     color = theme.glowColor.copy(
-                        alpha = (activeGlow * glowIntensity).coerceIn(0f, 0.65f)
+                        alpha = (activeGlow * glowIntensity).coerceIn(0f, 0.62f)
                     ),
                     topLeft = Offset(-spread / 2f, -spread / 2f),
                     size = Size(size.width + spread, size.height + spread),
@@ -529,27 +757,52 @@ private fun LiquidGlassKeycap(
                 )
             }
             .clip(shape)
+            // Sculpted keycap top-to-bottom shading
             .background(
                 if (pressed || isLatched) {
                     Brush.verticalGradient(listOf(theme.keycapPressed, baseGradient.last()))
                 } else {
-                    Brush.verticalGradient(baseGradient)
+                    Brush.verticalGradient(
+                        listOf(
+                            baseGradient.first().copy(alpha = (baseGradient.first().alpha + 0.14f).coerceIn(0.28f, 0.94f)),
+                            baseGradient.last()
+                        )
+                    )
                 }
             )
+            // Subtle concave keycap dish lighting across key top
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = if (theme.isLight) 0.04f else 0.18f),
+                        Color.White.copy(alpha = if (theme.isLight) 0.16f else 0.06f)
+                    )
+                )
+            )
             .border(
-                width = if (pressed || isLatched) 1.6.dp else 1.1.dp,
+                width = if (pressed || isLatched) 1.5.dp else 1.1.dp,
                 brush = borderBrush,
                 shape = shape
             )
             .drawBehind {
-                // Glossy top specular edge on each 3D liquid glass keycap
+                // Machined top specular catchlight bar on keycap bevel
+                if (!pressed) {
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Transparent, theme.glassSpecularTop.copy(alpha = 0.85f), Color.Transparent)
+                        ),
+                        start = Offset(5.dp.toPx(), 1.8.dp.toPx()),
+                        end = Offset(size.width - 5.dp.toPx(), 1.8.dp.toPx()),
+                        strokeWidth = 1.4.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+                // Keycap bottom front-skirt bevel line
                 drawLine(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color.Transparent, theme.glassSpecularTop, Color.Transparent)
-                    ),
-                    start = Offset(6.dp.toPx(), 1.8.dp.toPx()),
-                    end = Offset(size.width - 6.dp.toPx(), 1.8.dp.toPx()),
-                    strokeWidth = 1.4.dp.toPx(),
+                    color = Color.Black.copy(alpha = if (theme.isLight) 0.16f else 0.50f),
+                    start = Offset(4.dp.toPx(), size.height - 1.6.dp.toPx()),
+                    end = Offset(size.width - 4.dp.toPx(), size.height - 1.6.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
@@ -626,14 +879,12 @@ private fun LiquidGlassKeycap(
                 softWrap = false,
                 overflow = TextOverflow.Clip
             )
-            if (isLatched && (spec.isModifier || spec.isLanguageKey)) {
+            if (spec.isModifier || spec.isLanguageKey) {
                 Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .width(14.dp)
-                        .height(2.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(theme.accentPrimary)
+                SkeuomorphicLedDot(
+                    color = if (spec.isLanguageKey) theme.accentSecondary else theme.accentPrimary,
+                    isLit = isLatched,
+                    size = 5.5.dp
                 )
             }
         }

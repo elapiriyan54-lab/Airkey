@@ -12,6 +12,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,6 +84,8 @@ import com.example.R
 import com.example.model.DeveloperIdentity
 import com.example.model.ManualCategory
 import com.example.model.UserManualRepository
+import com.example.ui.components.LiquidGlassPanel
+import com.example.ui.components.SkeuomorphicRecessedWell
 import com.example.ui.theme.AirKeyThemeStyle
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -200,17 +205,20 @@ internal fun UserManualTabContent(
         }
 
         // Right Column (~66%): Visual Illustration Hero + Highlights + Step-by-Step Guide
-        Column(
+        SkeuomorphicRecessedWell(
+            theme = theme,
+            cornerRadius = 16.dp,
             modifier = Modifier
                 .weight(0.66f)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(16.dp))
-                .background(theme.textPrimary.copy(alpha = 0.05f))
-                .border(1.dp, theme.borderColors.first().copy(alpha = 0.30f), RoundedCornerShape(16.dp))
-                .padding(12.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
             // Illustrated Visual Banner
             Box(
                 modifier = Modifier
@@ -340,6 +348,7 @@ internal fun UserManualTabContent(
                     Text("Open Shortcuts & PC Server Download Tab")
                 }
             }
+            }
         }
     }
 }
@@ -358,13 +367,14 @@ internal fun FounderAndCompanyTabContent(
     val companyName = stringResource(R.string.brand_company_name)
     val companySubtitle = stringResource(R.string.brand_company_subtitle)
     val developerCredit = stringResource(R.string.brand_developer_credit)
+    val founderRole = stringResource(R.string.brand_founder_role)
+    val founderName = stringResource(R.string.brand_founder_name)
     val websiteUrl = stringResource(R.string.brand_website_url)
     val phoneNumber = stringResource(R.string.brand_phone_number)
     val emailId = stringResource(R.string.brand_email_id)
     val copyrightLine = stringResource(R.string.brand_copyright)
 
-    val footerShape = RoundedCornerShape(16.dp)
-    val dividerColor = theme.textPrimary.copy(alpha = 0.12f)
+    val dividerColor = theme.textPrimary.copy(alpha = 0.14f)
 
     val openWebsite = {
         val opened = launchSafeIntent(
@@ -400,22 +410,28 @@ internal fun FounderAndCompanyTabContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("founder_company_tab_content"),
         contentAlignment = Alignment.Center
     ) {
-        Column(
+        LiquidGlassPanel(
+            theme = theme,
+            glowIntensity = 0.65f,
+            cornerRadius = 18.dp,
+            showCornerScrews = true,
+            surfaceColor = if (theme.isLight) Color(0xD8FFFFFF) else Color(0x66161B26),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 840.dp)
-                .clip(footerShape)
-                .background(if (theme.isLight) Color(0xC8FFFFFF) else Color(0x14FFFFFF))
-                .border(1.dp, theme.textPrimary.copy(alpha = 0.14f), footerShape)
-                .padding(horizontal = 22.dp, vertical = 18.dp)
-                .testTag("qubit_footer_container"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .testTag("qubit_footer_container")
         ) {
-            // Top Website-Footer Brand Row
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+            // Top Website-Footer Brushed Metallic Qubit Nameplate Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -429,10 +445,10 @@ internal fun FounderAndCompanyTabContent(
                     QubitMonogramBadge(
                         theme = theme,
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(34.dp)
                             .testTag("qubit_monogram_badge")
                     )
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = "$companyName • $developerCredit",
                             style = MaterialTheme.typography.titleMedium,
@@ -441,6 +457,15 @@ internal fun FounderAndCompanyTabContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("qubit_brand_attribution")
+                        )
+                        Text(
+                            text = "$founderRole: $founderName",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = theme.accentPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("qubit_founder_name_label")
                         )
                         Text(
                             text = companySubtitle,
@@ -596,6 +621,7 @@ internal fun FounderAndCompanyTabContent(
                     modifier = Modifier.testTag("founder_copyright_text")
                 )
             }
+            }
         }
     }
 }
@@ -660,12 +686,45 @@ private fun FooterContactLinkItem(
     copyTestTag: String,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
+            .offset(y = if (pressed) 1.dp else 0.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(theme.textPrimary.copy(alpha = if (theme.isLight) 0.04f else 0.05f))
-            .clickable(onClick = onOpen)
+            .background(
+                Brush.verticalGradient(
+                    if (pressed) {
+                        listOf(
+                            theme.textPrimary.copy(alpha = 0.03f),
+                            theme.accentPrimary.copy(alpha = 0.12f)
+                        )
+                    } else {
+                        listOf(
+                            theme.textPrimary.copy(alpha = if (theme.isLight) 0.06f else 0.09f),
+                            theme.textPrimary.copy(alpha = if (theme.isLight) 0.03f else 0.04f)
+                        )
+                    }
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    if (pressed) {
+                        listOf(Color.Black.copy(alpha = 0.65f), theme.accentPrimary.copy(alpha = 0.5f))
+                    } else {
+                        listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.52f))
+                    }
+                ),
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onOpen
+            )
             .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp)
             .testTag(rowTestTag),
         verticalAlignment = Alignment.CenterVertically,

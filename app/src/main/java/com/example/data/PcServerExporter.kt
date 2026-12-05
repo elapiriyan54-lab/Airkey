@@ -174,6 +174,7 @@ class PcServerExporter(private val context: Context) {
     private fun handleHttpClient(socket: Socket) {
         try {
             socket.use { client ->
+                client.soTimeout = 5_000
                 val reader = BufferedReader(InputStreamReader(client.getInputStream()))
                 val requestLine = reader.readLine() ?: return
                 val path = requestLine.split(" ").getOrNull(1) ?: "/"

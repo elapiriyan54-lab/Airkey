@@ -40,44 +40,44 @@ data class AirKeyThemeStyle(
 )
 
 /**
- * True translucent Liquid Glass palette across all 11 visual themes (0.22f–0.42f glass fill)
- * so rich full-screen Background Images shine clearly through the Touchpad, Shortcuts, and Keycaps.
+ * Authentic Skeuomorphic Hardware Material Palettes across all 11 visual themes
+ * (preserving 0.20f–0.45f translucent panel & keycap base alphas so physical textures shine through).
  */
 object AirKeyThemes {
 
     val allThemes: List<AirKeyThemeStyle> = listOf(
-        // 1. Default: Midnight Black & Gold (Obsidian Liquid Glass)
+        // 1. Default: Brushed Graphite & Gold (Anodized Obsidian • Brass Trim)
         AirKeyThemeStyle(
             id = "midnight_gold",
-            displayName = "Midnight Black Gold",
-            subtitle = "Obsidian Liquid Glass",
+            displayName = "Brushed Graphite & Gold",
+            subtitle = "Anodized Obsidian • Brass Trim",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF040406), Color(0xFF181106), Color(0xFF060609)),
-            glassSurface = Color(0x4D120F09),          // 30% obsidian glass
-            glassSecondarySurface = Color(0x5918130B), // 35% obsidian deck
-            glassSpecularTop = Color(0xB3FFE8AA),
+            backgroundColors = listOf(Color(0xFF0A0B0E), Color(0xFF1E1910), Color(0xFF07080B)),
+            glassSurface = Color(0x52151411),          // 32% brushed graphite
+            glassSecondarySurface = Color(0x5C191610), // 36% graphite console
+            glassSpecularTop = Color(0xB8FFE8AA),
             borderColors = listOf(Color(0xFFF6D27A), Color(0xFF9C7228), Color(0xFFFFECBA)),
             accentPrimary = Color(0xFFF5CA6B),
             accentSecondary = Color(0xFFFFE9AD),
             textPrimary = Color(0xFFFFFAF0),
             textSecondary = Color(0xFFE0CAA0),
             gridLineColor = Color(0x40F5CA6B),
-            keycapGradient = listOf(Color(0x61241B0D), Color(0x470B0906)), // 28%-38%
-            keycapPressed = Color(0x945C4317),
+            keycapGradient = listOf(Color(0x66272116), Color(0x4D110E09)), // 30%-40%
+            keycapPressed = Color(0x995C4317),
             keycapText = Color(0xFFFFF7E3),
-            pillColors = listOf(Color(0x4D1A140B)),
+            pillColors = listOf(Color(0x521C1710)),
             glowColor = Color(0xFFF5CA6B),
             pattern = BackdropPattern.LIQUID_GOLD
         ),
-        // 2. Ocean Blue Water (Deep Sapphire Crystal Glass)
+        // 2. Cobalt Anodized Aluminum (Machined Sapphire • Chrome)
         AirKeyThemeStyle(
             id = "ocean_blue",
-            displayName = "Ocean Blue",
-            subtitle = "Sapphire Water Glass",
+            displayName = "Cobalt Anodized Aluminum",
+            subtitle = "Brushed Sapphire • Chrome",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF021429), Color(0xFF084B7A), Color(0xFF031F3B)),
-            glassSurface = Color(0x4D051F36),          // 30% deep sapphire-obsidian glass
-            glassSecondarySurface = Color(0x5904182B), // 35%
+            backgroundColors = listOf(Color(0xFF061629), Color(0xFF0F3E68), Color(0xFF05182E)),
+            glassSurface = Color(0x5209233D),          // 32% anodized cobalt
+            glassSecondarySurface = Color(0x5C071B30), // 36%
             glassSpecularTop = Color(0xBFD9F8FF),
             borderColors = listOf(Color(0xFF9EEFFF), Color(0xFF289FD9), Color(0xFFD6F9FF)),
             accentPrimary = Color(0xFF5EE3FF),
@@ -85,73 +85,73 @@ object AirKeyThemes {
             textPrimary = Color(0xFFF4FDFF),
             textSecondary = Color(0xFFBBE7F7),
             gridLineColor = Color(0x3D8AE8FF),
-            keycapGradient = listOf(Color(0x5E0B3B61), Color(0x45041A2E)), // 27%-37%
+            keycapGradient = listOf(Color(0x610F3E66), Color(0x4A061C33)), // 29%-38%
             keycapPressed = Color(0x941677AD),
             keycapText = Color(0xFFFFFFFF),
-            pillColors = listOf(Color(0x4D072A47)),
+            pillColors = listOf(Color(0x52092D4D)),
             glowColor = Color(0xFF3CD6FF),
             pattern = BackdropPattern.OCEAN_WATER
         ),
-        // 3. Soft Pastel Frosted Glass (Luminous Pearl Frost)
+        // 3. Warm Ceramic & Pearl (Tactile Porcelain • Brushed Silver)
         AirKeyThemeStyle(
             id = "soft_pastel",
-            displayName = "Soft Pastel",
-            subtitle = "Pearl Iridescent Glass",
+            displayName = "Warm Ceramic & Pearl",
+            subtitle = "Satin Porcelain • Silver Trim",
             isLight = true,
-            backgroundColors = listOf(Color(0xFFFCE2EE), Color(0xFFDDF5FA), Color(0xFFEBE2FA)),
-            glassSurface = Color(0x5CFFFFFF),          // 36% crisp frosted pearl
+            backgroundColors = listOf(Color(0xFFF6ECE8), Color(0xFFE5EEF4), Color(0xFFEDE8F5)),
+            glassSurface = Color(0x5EFFFFFF),          // 37% satin ceramic surface
             glassSecondarySurface = Color(0x6BFFFFFF), // 42%
             glassSpecularTop = Color(0xF5FFFFFF),
-            borderColors = listOf(Color(0xFFFFFFFF), Color(0xFFCBBEE8), Color(0xFFFFFFFF)),
-            accentPrimary = Color(0xFF6E44D4),
-            accentSecondary = Color(0xFFD94A84),
-            textPrimary = Color(0xFF1D162E),
-            textSecondary = Color(0xFF493F63),
+            borderColors = listOf(Color(0xFFFFFFFF), Color(0xFFC5BDD6), Color(0xFFFFFFFF)),
+            accentPrimary = Color(0xFF6342C7),
+            accentSecondary = Color(0xFFC9467A),
+            textPrimary = Color(0xFF1D1829),
+            textSecondary = Color(0xFF4B435E),
             gridLineColor = Color(0x3D8A78B8),
             keycapGradient = listOf(Color(0x70FFFFFF), Color(0x54F2ECFC)), // 33%-44%
             keycapPressed = Color(0xA8DDD0F7),
             keycapText = Color(0xFF1E1730),
             pillColors = listOf(
-                Color(0x5EE6F7F4),
-                Color(0x5EFCE6F0),
-                Color(0x5EFCEBDA),
-                Color(0x5EECE4FA)
+                Color(0x5EE8F4F2),
+                Color(0x5EF9EAF0),
+                Color(0x5EFAEDE2),
+                Color(0x5EEDE8F7)
             ),
             glowColor = Color(0xFFC3AEF7),
             pattern = BackdropPattern.PASTEL_ORBS
         ),
-        // 4. Minimal Matte Dark (Smoked Titanium Carbon Glass)
+        // 4. Tactile Slate & Steel (Bead-Blasted Slate • Gunmetal)
         AirKeyThemeStyle(
             id = "minimal_dark",
-            displayName = "Minimal Dark",
-            subtitle = "Smoked Titanium Glass",
+            displayName = "Tactile Slate & Steel",
+            subtitle = "Bead-Blasted Slate • Gunmetal",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF0E1015), Color(0xFF1B1F28), Color(0xFF0A0C10)),
-            glassSurface = Color(0x541B1E26),          // 33% smoked titanium glass
-            glassSecondarySurface = Color(0x61151820), // 38%
-            glassSpecularTop = Color(0x80E6EEFF),
-            borderColors = listOf(Color(0xFF7B87A3), Color(0xFF3E4554), Color(0xFF8C9AB8)),
+            backgroundColors = listOf(Color(0xFF101319), Color(0xFF202631), Color(0xFF0C0F14)),
+            glassSurface = Color(0x571E222B),          // 34% milled slate metal
+            glassSecondarySurface = Color(0x63181C24), // 39%
+            glassSpecularTop = Color(0x8CE6EEFF),
+            borderColors = listOf(Color(0xFF8492AD), Color(0xFF3E4554), Color(0xFF98A6C2)),
             accentPrimary = Color(0xFF8AA8FF),
             accentSecondary = Color(0xFFC4D4FF),
             textPrimary = Color(0xFFF7F9FC),
             textSecondary = Color(0xFFB8C2D6),
             gridLineColor = Color(0x33FFFFFF),
-            keycapGradient = listOf(Color(0x662B303B), Color(0x4D161920)), // 30%-40%
+            keycapGradient = listOf(Color(0x692D3340), Color(0x4F171B22)), // 31%-41%
             keycapPressed = Color(0x94414C69),
             keycapText = Color(0xFFF7F9FC),
-            pillColors = listOf(Color(0x5221252F)),
+            pillColors = listOf(Color(0x54232833)),
             glowColor = Color(0xFF7E9FFF),
             pattern = BackdropPattern.MATTE_CARBON
         ),
-        // 5. Forest Green Nature (Deep Moss Dew Glass)
+        // 5. Forest Teak & Moss (Oiled Timber • Botanical Slate)
         AirKeyThemeStyle(
             id = "forest_nature",
-            displayName = "Forest Green Nature",
-            subtitle = "Botanical Dew Glass",
+            displayName = "Forest Teak & Moss",
+            subtitle = "Oiled Timber • Brass Inlay",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF05140A), Color(0xFF143D1E), Color(0xFF08210F)),
-            glassSurface = Color(0x4D092112),          // 30% deep botanical obsidian
-            glassSecondarySurface = Color(0x59071A0E), // 35%
+            backgroundColors = listOf(Color(0xFF08170D), Color(0xFF183F22), Color(0xFF0A2110)),
+            glassSurface = Color(0x4F0C2414),          // 31% deep oiled timber-slate
+            glassSecondarySurface = Color(0x59081B0F), // 35%
             glassSpecularTop = Color(0xB3DBFFCA),
             borderColors = listOf(Color(0xFFB7F59C), Color(0xFF428A4E), Color(0xFFD8FFC4)),
             accentPrimary = Color(0xFF8EEB6E),
@@ -159,22 +159,22 @@ object AirKeyThemes {
             textPrimary = Color(0xFFF5FFF2),
             textSecondary = Color(0xFFC2E8BA),
             gridLineColor = Color(0x3DA2EB8A),
-            keycapGradient = listOf(Color(0x5E143B1F), Color(0x45091F0F)), // 27%-37%
+            keycapGradient = listOf(Color(0x61173E21), Color(0x470B2111)), // 28%-38%
             keycapPressed = Color(0x942A733B),
             keycapText = Color(0xFFF5FFF2),
-            pillColors = listOf(Color(0x4D0F2E18)),
+            pillColors = listOf(Color(0x4F113019)),
             glowColor = Color(0xFF7BE35D),
             pattern = BackdropPattern.FOREST_LEAVES
         ),
-        // 6. Neon Cyber Pink-Cyan (Obsidian Plasma Glass)
+        // 6. Carbon Kevlar & Neon (Woven Kevlar • Lit Neon Tube)
         AirKeyThemeStyle(
             id = "neon_cyber",
-            displayName = "Neon Cyber",
-            subtitle = "Pink-Cyan Plasma Glass",
+            displayName = "Carbon Kevlar & Neon",
+            subtitle = "Woven Kevlar • Neon Channel",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF06030E), Color(0xFF190830), Color(0xFF040D1C)),
-            glassSurface = Color(0x4D0E0A21),          // 30% cyber obsidian glass
-            glassSecondarySurface = Color(0x590A071A), // 35%
+            backgroundColors = listOf(Color(0xFF080512), Color(0xFF1A0B2E), Color(0xFF050F1E)),
+            glassSurface = Color(0x4F100C24),          // 31% woven kevlar deck
+            glassSecondarySurface = Color(0x590B081B), // 35%
             glassSpecularTop = Color(0xB3B5F7FF),
             borderColors = listOf(Color(0xFFFF3DA0), Color(0xFF8C5EFF), Color(0xFF00ECFF)),
             accentPrimary = Color(0xFF00E5FF),
@@ -182,22 +182,22 @@ object AirKeyThemes {
             textPrimary = Color(0xFFFFFFFF),
             textSecondary = Color(0xFFD2D6FF),
             gridLineColor = Color(0x3D00E5FF),
-            keycapGradient = listOf(Color(0x5E1B1138), Color(0x45090818)), // 27%-37%
+            keycapGradient = listOf(Color(0x611D133B), Color(0x470B091A)), // 28%-38%
             keycapPressed = Color(0x94521875),
             keycapText = Color(0xFFFFFFFF),
-            pillColors = listOf(Color(0x4D150E2E)),
+            pillColors = listOf(Color(0x4F160F30)),
             glowColor = Color(0xFFFF369B),
             pattern = BackdropPattern.NEON_PLASMA
         ),
-        // 7. Aurora Violet-Blue (Cosmic Borealis Glass)
+        // 7. Amethyst Titanium (Brushed Plum Alloy • Teal)
         AirKeyThemeStyle(
             id = "aurora_violet",
-            displayName = "Aurora Violet",
-            subtitle = "Cosmic Borealis Glass",
+            displayName = "Amethyst Titanium",
+            subtitle = "Brushed Violet Alloy • Teal",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF09041E), Color(0xFF231259), Color(0xFF0F1D57)),
-            glassSurface = Color(0x4D170E3B),          // 30% cosmic obsidian glass
-            glassSecondarySurface = Color(0x59120B2E), // 35%
+            backgroundColors = listOf(Color(0xFF0B0621), Color(0xFF251554), Color(0xFF101F52)),
+            glassSurface = Color(0x4F19103D),          // 31% anodized titanium
+            glassSecondarySurface = Color(0x59130C30), // 35%
             glassSpecularTop = Color(0xB3DED0FF),
             borderColors = listOf(Color(0xFFCBB0FF), Color(0xFF6376FF), Color(0xFF72F5EB)),
             accentPrimary = Color(0xFFBD96FF),
@@ -205,22 +205,22 @@ object AirKeyThemes {
             textPrimary = Color(0xFFF8F5FF),
             textSecondary = Color(0xFFD0C5F8),
             gridLineColor = Color(0x3DAE91FF),
-            keycapGradient = listOf(Color(0x5E2C1B6B), Color(0x45120C36)), // 27%-37%
+            keycapGradient = listOf(Color(0x612E1D6E), Color(0x47140D38)), // 28%-38%
             keycapPressed = Color(0x945335B8),
             keycapText = Color(0xFFF8F5FF),
-            pillColors = listOf(Color(0x4D1E134A)),
+            pillColors = listOf(Color(0x4F20154D)),
             glowColor = Color(0xFF9C6EFF),
             pattern = BackdropPattern.AURORA_RIBBONS
         ),
-        // 8. Emerald Green & Gold (Royal Jeweler Glass)
+        // 8. Emerald Baize & Brass (Textured Felt • Mitered Gold)
         AirKeyThemeStyle(
             id = "emerald_gold",
-            displayName = "Emerald Gold",
-            subtitle = "Royal Jeweler Glass",
+            displayName = "Emerald Baize & Brass",
+            subtitle = "Textured Felt • Brass Hardware",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF02160F), Color(0xFF083D2B), Color(0xFF02110B)),
-            glassSurface = Color(0x4D052117),          // 30% royal emerald-obsidian
-            glassSecondarySurface = Color(0x59031912), // 35%
+            backgroundColors = listOf(Color(0xFF041A12), Color(0xFF0C402E), Color(0xFF03140D)),
+            glassSurface = Color(0x4F072419),          // 31% emerald baize
+            glassSecondarySurface = Color(0x59051B13), // 35%
             glassSpecularTop = Color(0xA6FFE8AD),
             borderColors = listOf(Color(0xFFF5D482), Color(0xFF9C7628), Color(0xFFFFEEBD)),
             accentPrimary = Color(0xFFF3CF7A),
@@ -228,45 +228,45 @@ object AirKeyThemes {
             textPrimary = Color(0xFFFFF8E6),
             textSecondary = Color(0xFFD1DEC9),
             gridLineColor = Color(0x3AF2CE79),
-            keycapGradient = listOf(Color(0x5E0B3D2B), Color(0x45031C13)), // 27%-37%
+            keycapGradient = listOf(Color(0x610D402D), Color(0x47051F15)), // 28%-38%
             keycapPressed = Color(0x9414694B),
             keycapText = Color(0xFFFFF2CF),
-            pillColors = listOf(Color(0x4D06291D)),
+            pillColors = listOf(Color(0x4F082B1E)),
             glowColor = Color(0xFFE8C468),
             pattern = BackdropPattern.EMERALD_JEWEL
         ),
-        // 9. Amber / Honey Gold (Espresso Amber Glass)
+        // 9. Warm Leather & Brass (Stitched Saddle Leather • Brass)
         AirKeyThemeStyle(
             id = "amber_honey",
-            displayName = "Amber Honey",
-            subtitle = "Espresso Amber Glass",
+            displayName = "Warm Leather & Brass",
+            subtitle = "Stitched Saddle Leather • Amber",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF210B00), Color(0xFF7A3103), Color(0xFF3B1500)),
-            glassSurface = Color(0x4D241105),          // 30% rich espresso glass over molten gold
-            glassSecondarySurface = Color(0x591B0C03), // 35%
+            backgroundColors = listOf(Color(0xFF261105), Color(0xFF6B3210), Color(0xFF331707)),
+            glassSurface = Color(0x52281508),          // 32% stitched saddle leather
+            glassSecondarySurface = Color(0x5C1E0F06), // 36%
             glassSpecularTop = Color(0xB8FFEBBF),
-            borderColors = listOf(Color(0xFFFFDF8E), Color(0xFFE38A1E), Color(0xFFFFF2C7)),
+            borderColors = listOf(Color(0xFFFFDF8E), Color(0xFFD98426), Color(0xFFFFF2C7)),
             accentPrimary = Color(0xFFFFCF61),
             accentSecondary = Color(0xFFFF9F2E),
             textPrimary = Color(0xFFFFF9F0),
             textSecondary = Color(0xFFF5D5A6),
             gridLineColor = Color(0x3DFFD166),
-            keycapGradient = listOf(Color(0x5E4A2207), Color(0x451F0D03)), // 27%-37%
+            keycapGradient = listOf(Color(0x614F270B), Color(0x47231004)), // 28%-38%
             keycapPressed = Color(0x949E4D0E),
             keycapText = Color(0xFFFFF8ED),
-            pillColors = listOf(Color(0x4D301606)),
+            pillColors = listOf(Color(0x4F331908)),
             glowColor = Color(0xFFFFB703),
             pattern = BackdropPattern.HONEY_AMBER
         ),
-        // 10. Berry / Magenta (Velvet Plum Crystal Glass)
+        // 10. Burgundy Velvet Leather (Tooled Plum Leather • Rose Gold)
         AirKeyThemeStyle(
             id = "berry_magenta",
-            displayName = "Berry Magenta",
-            subtitle = "Velvet Plum Glass",
+            displayName = "Burgundy Velvet Leather",
+            subtitle = "Tooled Plum • Rose Gold",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF1F0319), Color(0xFF6E0E4F), Color(0xFF33062E)),
-            glassSurface = Color(0x4D21071C),          // 30% velvet plum-obsidian glass
-            glassSecondarySurface = Color(0x59180515), // 35%
+            backgroundColors = listOf(Color(0xFF21071B), Color(0xFF5E1445), Color(0xFF2E0829)),
+            glassSurface = Color(0x52240A1E),          // 32% grained plum leather
+            glassSecondarySurface = Color(0x5C1A0716), // 36%
             glassSpecularTop = Color(0xB8FFE0F5),
             borderColors = listOf(Color(0xFFFFB5E3), Color(0xFFD93B9C), Color(0xFFFFDCF3)),
             accentPrimary = Color(0xFFFF7FD8),
@@ -274,34 +274,34 @@ object AirKeyThemes {
             textPrimary = Color(0xFFFFF7FC),
             textSecondary = Color(0xFFF5C9E6),
             gridLineColor = Color(0x3DFF8CE0),
-            keycapGradient = listOf(Color(0x5E4D0E3B), Color(0x451E0519)), // 27%-37%
+            keycapGradient = listOf(Color(0x614D123D), Color(0x4721071C)), // 28%-38%
             keycapPressed = Color(0x949C2273),
             keycapText = Color(0xFFFFF7FC),
-            pillColors = listOf(Color(0x4D2E0926)),
+            pillColors = listOf(Color(0x4F300B28)),
             glowColor = Color(0xFFFF52B8),
             pattern = BackdropPattern.BERRY_BUBBLES
         ),
-        // 11. Fiery Lava Red-Orange (Volcanic Basalt Glass)
+        // 11. Deep Carbon & Copper (Forged Carbon • Hammered Copper)
         AirKeyThemeStyle(
             id = "fiery_lava",
-            displayName = "Fiery Lava",
-            subtitle = "Volcanic Basalt Glass",
+            displayName = "Deep Carbon & Copper",
+            subtitle = "Forged Basalt • Hammered Copper",
             isLight = false,
-            backgroundColors = listOf(Color(0xFF0A0201), Color(0xFF330902), Color(0xFF120302)),
-            glassSurface = Color(0x4D1A0704),          // 30% volcanic basalt glass
-            glassSecondarySurface = Color(0x59120503), // 35%
-            glassSpecularTop = Color(0xA6FFB075),
-            borderColors = listOf(Color(0xFFFF6D24), Color(0xFFFFBA42), Color(0xFFFF451A)),
-            accentPrimary = Color(0xFFFF7236),
-            accentSecondary = Color(0xFFFFC04D),
+            backgroundColors = listOf(Color(0xFF0E0806), Color(0xFF33150B), Color(0xFF140805)),
+            glassSurface = Color(0x521C0D09),          // 32% forged carbon-copper
+            glassSecondarySurface = Color(0x5C140906), // 36%
+            glassSpecularTop = Color(0xA6FFB885),
+            borderColors = listOf(Color(0xFFFF8347), Color(0xFFCF7636), Color(0xFFFFBA6B)),
+            accentPrimary = Color(0xFFFF864D),
+            accentSecondary = Color(0xFFFFC773),
             textPrimary = Color(0xFFFFF6F0),
-            textSecondary = Color(0xFFF7C2A8),
-            gridLineColor = Color(0x3DFF6524),
-            keycapGradient = listOf(Color(0x5E300E06), Color(0x45120502)), // 27%-37%
-            keycapPressed = Color(0x947D2409),
+            textSecondary = Color(0xFFF5C5AD),
+            gridLineColor = Color(0x3DFF7736),
+            keycapGradient = listOf(Color(0x6133140A), Color(0x47140704)), // 28%-38%
+            keycapPressed = Color(0x947D2E10),
             keycapText = Color(0xFFFFF5ED),
-            pillColors = listOf(Color(0x4D240904)),
-            glowColor = Color(0xFFFF5514),
+            pillColors = listOf(Color(0x4F240D07)),
+            glowColor = Color(0xFFFF6D2B),
             pattern = BackdropPattern.LAVA_EMBERS
         )
     )

@@ -9,7 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.example.model.AirKeySettings
 import com.example.model.ConnectionMode
 import com.example.model.KeyboardLanguage
@@ -21,10 +22,24 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "airkey_settings")
+private val dataStoreCache = ConcurrentHashMap<String, DataStore<Preferences>>()
+
+private fun resolveDataStore(context: Context): DataStore<Preferences> {
+    val appCtx = context.applicationContext
+    val dirKey = runCatching { appCtx.filesDir.canonicalPath }.getOrElse { appCtx.filesDir.absolutePath }
+    return dataStoreCache.getOrPut(dirKey) {
+        PreferenceDataStoreFactory.create(
+            produceFile = { appCtx.preferencesDataStoreFile("airkey_settings") }
+        )
+    }
+}
 
 class SettingsStore(private val context: Context) {
+
+    private val dataStore: DataStore<Preferences>
+        get() = resolveDataStore(context)
 
     private val syncPrefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("airkey_sync_prefs", Context.MODE_PRIVATE)
@@ -107,7 +122,7 @@ class SettingsStore(private val context: Context) {
         )
     }
 
-    val settingsFlow: Flow<AirKeySettings> = context.dataStore.data.map { prefs ->
+    val settingsFlow: Flow<AirKeySettings> = dataStore.data.map { prefs ->
         val fallback = readInitialSettingsSync()
 
         val orderRaw = prefs[Keys.SHORTCUT_ORDER]
@@ -175,7 +190,7 @@ class SettingsStore(private val context: Context) {
     suspend fun updateConnectionMode(mode: ConnectionMode) {
         syncPrefs.edit().putString("connection_mode", mode.name).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs ->
+            dataStore.edit { prefs ->
                 prefs[Keys.CONNECTION_MODE] = mode.name
             }
         }
@@ -191,7 +206,7 @@ class SettingsStore(private val context: Context) {
         }.commit()
 
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs ->
+            dataStore.edit { prefs ->
                 prefs[Keys.IP_ADDRESS] = cleanIp
                 prefs[Keys.PORT] = safePort
                 if (hostname != null) {
@@ -205,14 +220,14 @@ class SettingsStore(private val context: Context) {
         val clamped = value.coerceIn(0.5f, 4.0f)
         syncPrefs.edit().putFloat("sensitivity", clamped).apply()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SENSITIVITY] = clamped }
+            dataStore.edit { prefs -> prefs[Keys.SENSITIVITY] = clamped }
         }
     }
 
     suspend fun updateSniperMode(enabled: Boolean) {
         syncPrefs.edit().putBoolean("sniper_mode_enabled", enabled).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SNIPER_MODE_ENABLED] = enabled }
+            dataStore.edit { prefs -> prefs[Keys.SNIPER_MODE_ENABLED] = enabled }
         }
     }
 
@@ -220,7 +235,7 @@ class SettingsStore(private val context: Context) {
         val clamped = value.coerceIn(0.5f, 4.0f)
         syncPrefs.edit().putFloat("scroll_speed", clamped).apply()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SCROLL_SPEED] = clamped }
+            dataStore.edit { prefs -> prefs[Keys.SCROLL_SPEED] = clamped }
         }
     }
 
@@ -228,21 +243,21 @@ class SettingsStore(private val context: Context) {
         val clamped = value.coerceIn(0.2f, 1.5f)
         syncPrefs.edit().putFloat("glow_intensity", clamped).apply()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.GLOW_INTENSITY] = clamped }
+            dataStore.edit { prefs -> prefs[Keys.GLOW_INTENSITY] = clamped }
         }
     }
 
     suspend fun updateHaptics(enabled: Boolean) {
         syncPrefs.edit().putBoolean("haptics_enabled", enabled).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.HAPTICS_ENABLED] = enabled }
+            dataStore.edit { prefs -> prefs[Keys.HAPTICS_ENABLED] = enabled }
         }
     }
 
     suspend fun updateSoundProfile(profile: MechanicalSoundProfile) {
         syncPrefs.edit().putString("sound_profile", profile.id).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SOUND_PROFILE] = profile.id }
+            dataStore.edit { prefs -> prefs[Keys.SOUND_PROFILE] = profile.id }
         }
     }
 
@@ -250,28 +265,28 @@ class SettingsStore(private val context: Context) {
         val clamped = volume.coerceIn(0f, 1f)
         syncPrefs.edit().putFloat("sound_volume", clamped).apply()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SOUND_VOLUME] = clamped }
+            dataStore.edit { prefs -> prefs[Keys.SOUND_VOLUME] = clamped }
         }
     }
 
     suspend fun updateKeyUpSound(enabled: Boolean) {
         syncPrefs.edit().putBoolean("key_up_sound", enabled).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.KEY_UP_SOUND] = enabled }
+            dataStore.edit { prefs -> prefs[Keys.KEY_UP_SOUND] = enabled }
         }
     }
 
     suspend fun updateTheme(themeId: String) {
         commitThemeSync(themeId)
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.THEME_ID] = themeId }
+            dataStore.edit { prefs -> prefs[Keys.THEME_ID] = themeId }
         }
     }
 
     suspend fun updateKeyboardLanguage(language: KeyboardLanguage) {
         syncPrefs.edit().putString("keyboard_language", language.name).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.KEYBOARD_LANGUAGE] = language.name }
+            dataStore.edit { prefs -> prefs[Keys.KEYBOARD_LANGUAGE] = language.name }
         }
     }
 
@@ -279,14 +294,14 @@ class SettingsStore(private val context: Context) {
         val joined = orderIds.joinToString(",")
         syncPrefs.edit().putString("shortcut_order", joined).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.SHORTCUT_ORDER] = joined }
+            dataStore.edit { prefs -> prefs[Keys.SHORTCUT_ORDER] = joined }
         }
     }
 
     suspend fun updateActiveShortcutProfile(profile: ShortcutProfile) {
         syncPrefs.edit().putString("active_shortcut_profile", profile.id).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.ACTIVE_SHORTCUT_PROFILE] = profile.id }
+            dataStore.edit { prefs -> prefs[Keys.ACTIVE_SHORTCUT_PROFILE] = profile.id }
         }
     }
 
@@ -294,21 +309,21 @@ class SettingsStore(private val context: Context) {
         val encoded = encodeProfileOrders(ordersByProfile)
         syncPrefs.edit().putString("profile_shortcut_orders", encoded).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.PROFILE_SHORTCUT_ORDERS] = encoded }
+            dataStore.edit { prefs -> prefs[Keys.PROFILE_SHORTCUT_ORDERS] = encoded }
         }
     }
 
     suspend fun updateCustomBackgroundPath(path: String) {
         syncPrefs.edit().putString("custom_bg_path", path).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.CUSTOM_BG_PATH] = path }
+            dataStore.edit { prefs -> prefs[Keys.CUSTOM_BG_PATH] = path }
         }
     }
 
     suspend fun updateFounderPhotoPath(path: String) {
         syncPrefs.edit().putString("founder_photo_path", path).commit()
         withContext(NonCancellable) {
-            context.dataStore.edit { prefs -> prefs[Keys.FOUNDER_PHOTO_PATH] = path }
+            dataStore.edit { prefs -> prefs[Keys.FOUNDER_PHOTO_PATH] = path }
         }
     }
 

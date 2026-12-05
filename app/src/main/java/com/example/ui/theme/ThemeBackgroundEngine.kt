@@ -93,18 +93,85 @@ object ThemeBackgroundEngine {
             BackdropPattern.LAVA_EMBERS -> renderFieryLavaScene(canvas, w, h)
         }
 
-        // Photographic vignette for depth & glass border pop
-        val vignetteColor = if (theme.isLight) 0x22C4B4E0 else 0x7A000000
+        // Physical tactile surface grain & machined seam inlays per material family
+        drawSkeuomorphicMaterialOverlay(canvas, w, h, theme)
+
+        // Photographic vignette for depth & tactile bevel contrast
+        val vignetteColor: Int = if (theme.isLight) 0x24B0A8C8 else 0x82000000.toInt()
         val vignette = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 w * 0.5f, h * 0.5f, w * 0.72f,
                 intArrayOf(0x00000000, vignetteColor),
-                floatArrayOf(0.52f, 1f),
+                floatArrayOf(0.50f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawRect(0f, 0f, w, h, vignette)
         return bmp
+    }
+
+    private fun drawSkeuomorphicMaterialOverlay(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        theme: AirKeyThemeStyle
+    ) {
+        when (theme.pattern) {
+            // Brushed anodized aluminum / graphite metal horizontal hairline grain
+            BackdropPattern.LIQUID_GOLD,
+            BackdropPattern.OCEAN_WATER,
+            BackdropPattern.AURORA_RIBBONS -> {
+                val grainPaint = Paint().apply {
+                    strokeWidth = 1.1f
+                }
+                val rng = Random(theme.id.hashCode())
+                var y = 0f
+                while (y < h) {
+                    grainPaint.color = if (rng.nextBoolean()) 0x0CFFFFFF else 0x10000000
+                    canvas.drawLine(0f, y, w, y, grainPaint)
+                    y += 3.5f
+                }
+            }
+            // Stitched full-grain saddle / morocco leather texture + perimeter saddle stitch
+            BackdropPattern.HONEY_AMBER,
+            BackdropPattern.BERRY_BUBBLES -> {
+                val pebbleRng = Random(theme.id.hashCode() + 19)
+                val pebblePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                repeat(280) {
+                    pebblePaint.color = if (it % 2 == 0) 0x10FFFFFF else 0x1A000000
+                    canvas.drawCircle(
+                        pebbleRng.nextFloat() * w,
+                        pebbleRng.nextFloat() * h,
+                        1.8f + pebbleRng.nextFloat() * 3.5f,
+                        pebblePaint
+                    )
+                }
+                val stitchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.2f
+                    color = (theme.accentPrimary.toArgb() and 0x00FFFFFF) or 0x66000000
+                    pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 9f), 0f)
+                }
+                canvas.drawRoundRect(22f, 22f, w - 22f, h - 22f, 26f, 26f, stitchPaint)
+            }
+            // Forged basalt / hammered copper micro-pitting & matte slate grain
+            BackdropPattern.LAVA_EMBERS,
+            BackdropPattern.MATTE_CARBON,
+            BackdropPattern.EMERALD_JEWEL -> {
+                val pitRng = Random(theme.id.hashCode() + 31)
+                val pitPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                repeat(240) {
+                    pitPaint.color = if (it % 3 == 0) 0x12FFFFFF else 0x1C000000
+                    canvas.drawCircle(
+                        pitRng.nextFloat() * w,
+                        pitRng.nextFloat() * h,
+                        1.2f + pitRng.nextFloat() * 2.8f,
+                        pitPaint
+                    )
+                }
+            }
+            else -> Unit
+        }
     }
 
     private fun renderLiquidGoldScene(canvas: Canvas, w: Float, h: Float, theme: AirKeyThemeStyle) {

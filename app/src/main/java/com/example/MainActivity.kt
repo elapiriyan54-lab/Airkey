@@ -94,6 +94,7 @@ private fun AirKeyRoot(
     val capsLockOn by airKeyViewModel.capsLockOn.collectAsStateWithLifecycle()
     val fnModeOn by airKeyViewModel.fnModeOn.collectAsStateWithLifecycle()
     val tamilComposePreview by airKeyViewModel.tamilComposePreview.collectAsStateWithLifecycle()
+    val contextMenuNavigatorVisible by airKeyViewModel.contextMenuNavigatorVisible.collectAsStateWithLifecycle()
 
     var showSettings by remember { mutableStateOf(false) }
     var showAiStudio by remember { mutableStateOf(false) }
@@ -177,6 +178,14 @@ private fun AirKeyRoot(
                         onLeftButtonDown = airKeyViewModel::onLeftButtonDown,
                         onLeftButtonUp = airKeyViewModel::onLeftButtonUp,
                         onRightButtonClick = airKeyViewModel::onRightButtonClick,
+                        contextMenuNavigatorVisible = contextMenuNavigatorVisible,
+                        onContextMenuUp = airKeyViewModel::contextMenuNavigateUp,
+                        onContextMenuDown = airKeyViewModel::contextMenuNavigateDown,
+                        onContextMenuSubmenu = airKeyViewModel::contextMenuExpandSubmenu,
+                        onContextMenuOk = airKeyViewModel::contextMenuConfirmOk,
+                        onContextMenuEsc = airKeyViewModel::contextMenuCancelEsc,
+                        onContextMenuQuickAction = airKeyViewModel::contextMenuQuickAction,
+                        onDismissContextMenuNavigator = airKeyViewModel::dismissContextMenuNavigator,
                         onExecuteShortcut = airKeyViewModel::executeShortcut,
                         onShowShortcutTooltip = airKeyViewModel::showShortcutTooltip,
                         onDismissShortcutTooltip = airKeyViewModel::dismissShortcutTooltip,
@@ -232,7 +241,8 @@ private fun AirKeyRoot(
                         onSwitchToWifiForTamil = { airKeyViewModel.switchConnectionMode(ConnectionMode.WIFI_5GHZ) },
                         onSwitchToTrackpad = { airKeyViewModel.switchMode(InputMode.TRACKPAD) },
                         onOpenSettings = { showSettings = true },
-                        onOpenAiStudio = { showAiStudio = true }
+                        onOpenAiStudio = { showAiStudio = true },
+                        onOpenEject = { showEjectDialog = true }
                     )
                 }
             }
@@ -367,7 +377,8 @@ private fun AirKeyRoot(
                             isEjecting = false
                             showEjectDialog = false
                             val activity = context as? ComponentActivity
-                            activity?.finishAndRemoveTask() ?: activity?.finishAffinity()
+                            activity?.finishAffinity()
+                            activity?.finishAndRemoveTask()
                         }
                     },
                     onDismiss = { showEjectDialog = false }

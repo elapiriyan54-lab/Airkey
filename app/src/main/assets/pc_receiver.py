@@ -90,6 +90,8 @@ MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
 MOUSEEVENTF_RIGHTDOWN = 0x0008
 MOUSEEVENTF_RIGHTUP = 0x0010
+MOUSEEVENTF_MIDDLEDOWN = 0x0020
+MOUSEEVENTF_MIDDLEUP = 0x0040
 MOUSEEVENTF_WHEEL = 0x0800
 MOUSEEVENTF_HWHEEL = 0x1000
 
@@ -161,8 +163,10 @@ WIN_VK_MAP = {
     "right": 0x27,
     "down": 0x28,
     "printscreen": 0x2C,
+    "insert": 0x2D,
     "delete": 0x2E,
     "win": 0x5B,
+    "rwin": 0x5C,
     "f1": 0x70,
     "f2": 0x71,
     "f3": 0x72,
@@ -181,7 +185,7 @@ WIN_VK_MAP = {
     "nexttrack": 0xB0,
     "prevtrack": 0xB1,
     "playpause": 0xB3,
-    "+": 0xBB,
+    ";": 0xBA,
     "=": 0xBB,
     ",": 0xBC,
     "-": 0xBD,
@@ -200,7 +204,7 @@ for _c in "abcdefghijklmnopqrstuvwxyz":
 
 EXTENDED_VK_CODES = {
     0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
-    0x2C, 0x2E, 0x5B, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB3,
+    0x2C, 0x2D, 0x2E, 0x5B, 0x5C, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB3,
 }
 
 _IS_WINDOWS = sys.platform.startswith("win")
@@ -328,6 +332,10 @@ def dispatch_mouse_button(flags: int) -> None:
         _held_mouse_buttons.add("right")
     elif flags == MOUSEEVENTF_RIGHTUP:
         _held_mouse_buttons.discard("right")
+    elif flags == MOUSEEVENTF_MIDDLEDOWN:
+        _held_mouse_buttons.add("middle")
+    elif flags == MOUSEEVENTF_MIDDLEUP:
+        _held_mouse_buttons.discard("middle")
 
     if _IS_WINDOWS:
         _send_win32_inputs([_make_mouse_input(flags)])
@@ -340,6 +348,10 @@ def dispatch_mouse_button(flags: int) -> None:
             pyautogui.mouseDown(button="right", _pause=False)
         elif flags == MOUSEEVENTF_RIGHTUP:
             pyautogui.mouseUp(button="right", _pause=False)
+        elif flags == MOUSEEVENTF_MIDDLEDOWN:
+            pyautogui.mouseDown(button="middle", _pause=False)
+        elif flags == MOUSEEVENTF_MIDDLEUP:
+            pyautogui.mouseUp(button="middle", _pause=False)
 
 
 def release_modifiers() -> None:
@@ -373,6 +385,11 @@ def release_all_inputs() -> None:
         dispatch_mouse_button(MOUSEEVENTF_RIGHTUP)
     elif _IS_WINDOWS and _user32 is not None and (_user32.GetAsyncKeyState(0x02) & 0x8000):
         _send_win32_inputs([_make_mouse_input(MOUSEEVENTF_RIGHTUP)])
+
+    if "middle" in _held_mouse_buttons:
+        dispatch_mouse_button(MOUSEEVENTF_MIDDLEUP)
+    elif _IS_WINDOWS and _user32 is not None and (_user32.GetAsyncKeyState(0x04) & 0x8000):
+        _send_win32_inputs([_make_mouse_input(MOUSEEVENTF_MIDDLEUP)])
     _held_mouse_buttons.clear()
 
 
@@ -830,8 +847,10 @@ async def main() -> None:
             ping_interval=15,
             ping_timeout=20,
             max_queue=64,
-        ):
+            close_timeout=0.5,
+        ) as server:
             await _shutdown_event.wait()
+            server.close()
     finally:
         release_all_inputs()
         fastlane_transport.close()

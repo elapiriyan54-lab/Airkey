@@ -2,22 +2,32 @@ package com.example.ui.screens
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +59,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,8 +78,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.example.model.ShortcutProfile
 import com.example.ui.components.LiquidGlassPanel
+import com.example.ui.components.SkeuomorphicLedDot
 import com.example.ui.theme.AirKeyThemeStyle
 
 @Composable
@@ -86,20 +100,37 @@ internal fun ShortcutProfileChipStrip(
     ) {
         ShortcutProfile.entries.forEach { profile ->
             val selected = profile == activeProfile
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
             Box(
                 modifier = Modifier
                     .height(28.dp)
-                    .clip(RoundedCornerShape(50))
+                    .offset(y = if (pressed) 1.dp else 0.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (selected) theme.accentPrimary.copy(alpha = 0.24f)
-                        else theme.textPrimary.copy(alpha = 0.06f)
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            when {
+                                pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
+                                selected -> listOf(theme.accentPrimary.copy(alpha = 0.34f), theme.accentPrimary.copy(alpha = 0.14f))
+                                else -> listOf(theme.textPrimary.copy(alpha = 0.11f), theme.textPrimary.copy(alpha = 0.04f))
+                            }
+                        )
                     )
                     .border(
-                        width = if (selected) 1.2.dp else 0.8.dp,
-                        color = if (selected) theme.accentPrimary else theme.textSecondary.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(50)
+                        width = if (selected || pressed) 1.2.dp else 0.9.dp,
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            when {
+                                pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
+                                selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.65f))
+                                else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))
+                            }
+                        ),
+                        shape = RoundedCornerShape(8.dp)
                     )
-                    .clickable { onSelectProfile(profile) }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null
+                    ) { onSelectProfile(profile) }
                     .padding(horizontal = 9.dp)
                     .testTag("shortcut_profile_chip_${profile.id}"),
                 contentAlignment = Alignment.Center
@@ -299,28 +330,44 @@ private fun DeckActionPill(
     modifier: Modifier = Modifier,
     emphasize: Boolean = false
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+
     LiquidGlassPanel(
         theme = theme,
-        glowIntensity = glowIntensity * if (emphasize) 0.9f else 0.55f,
-        cornerRadius = 14.dp,
-        isHighlighted = emphasize,
-        surfaceColor = if (emphasize) theme.accentPrimary.copy(alpha = 0.22f) else theme.glassSurface,
-        borderWidth = 1.dp,
+        glowIntensity = glowIntensity * if (emphasize || pressed) 0.95f else 0.55f,
+        cornerRadius = 13.dp,
+        isHighlighted = emphasize || pressed,
+        isPressed = pressed,
+        surfaceColor = if (emphasize) theme.accentPrimary.copy(alpha = 0.24f) else theme.glassSurface,
+        borderWidth = 1.2.dp,
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(48.dp)
-            .clickable(onClick = onClick)
+            .offset(y = if (pressed) 1.5.dp else 0.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+            if (emphasize) {
+                SkeuomorphicLedDot(
+                    color = theme.accentPrimary,
+                    isLit = true,
+                    size = 7.dp
+                )
+            }
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (emphasize) theme.accentPrimary else theme.accentSecondary,
+                tint = if (emphasize || pressed) theme.accentPrimary else theme.accentSecondary,
                 modifier = Modifier.size(16.dp)
             )
             Text(
@@ -389,30 +436,52 @@ fun ClipboardSyncDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
             dismissOnBackPress = true,
             dismissOnClickOutside = true
         )
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.apply {
+                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                setDimAmount(0f)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    attributes = attributes.apply {
+                        layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.58f))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             LiquidGlassPanel(
                 theme = theme,
                 glowIntensity = glowIntensity,
-                cornerRadius = 24.dp,
+                cornerRadius = 22.dp,
+                showCornerScrews = true,
                 surfaceColor = if (theme.isLight) Color(0xF5FFFFFF) else Color(0xF20D1017),
                 modifier = Modifier
-                    .widthIn(min = 380.dp, max = 640.dp)
-                    .fillMaxWidth(0.82f)
+                    .widthIn(min = 340.dp, max = 640.dp)
+                    .fillMaxWidth(0.88f)
                     .testTag("clipboard_sync_dialog")
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -604,21 +673,42 @@ fun EjectConfirmDialog(
         onDismissRequest = { if (!isEjecting) onDismiss() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
             dismissOnBackPress = !isEjecting,
             dismissOnClickOutside = !isEjecting
         )
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.apply {
+                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                setDimAmount(0f)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    attributes = attributes.apply {
+                        layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.62f))
-                .padding(24.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             LiquidGlassPanel(
                 theme = theme,
                 glowIntensity = glowIntensity,
                 cornerRadius = 22.dp,
+                showCornerScrews = true,
                 surfaceColor = if (theme.isLight) Color(0xF6FFFFFF) else Color(0xF40D1017),
                 modifier = Modifier
                     .widthIn(min = 340.dp, max = 480.dp)

@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.SettingsStore
@@ -8,10 +9,12 @@ import com.example.model.AirKeySettings
 import com.example.model.ConnectionDiagnostics
 import com.example.model.ConnectionMode
 import com.example.model.ConnectionState
+import com.example.model.ContextMenuQuickAction
 import com.example.model.DeckSubMode
 import com.example.model.DeveloperIdentity
 import com.example.model.DiscoveredLaptop
 import com.example.model.InputCommand
+import com.example.model.InputMode
 import com.example.model.KeyboardLanguage
 import com.example.model.ManualCategory
 import com.example.model.MechanicalSoundProfile
@@ -22,6 +25,7 @@ import com.example.network.BluetoothHidManager
 import com.example.network.InputDispatchEngine
 import com.example.network.UdpFastLaneClient
 import com.example.network.WebSocketManager
+import com.example.viewmodel.AirKeyViewModel
 import com.example.ui.screens.KeyboardLayouts
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -428,6 +432,109 @@ class AirKeyCoreVerificationTest {
         assertTrue(pyText.contains("sys.exit(42)"))
         assertTrue(batText.contains("AIRKEY_EXIT"))
         assertTrue(batText.contains("if \"%AIRKEY_EXIT%\"==\"42\""))
+    }
+
+    @Test
+    fun smartContextMenuNavigatorMapsAllQuickActionsAndLifecycleAutoDismiss() {
+        assertEquals(6, ContextMenuQuickAction.entries.size)
+        assertEquals(InputCommand.KeyPress("enter"), ContextMenuQuickAction.OPEN.command)
+        assertEquals(InputCommand.KeyPress("f2"), ContextMenuQuickAction.RENAME.command)
+        assertEquals(InputCommand.Shortcut(listOf("ctrl", "c")), ContextMenuQuickAction.COPY.command)
+        assertEquals(InputCommand.Shortcut(listOf("ctrl", "x")), ContextMenuQuickAction.CUT.command)
+        assertEquals(InputCommand.KeyPress("delete"), ContextMenuQuickAction.DELETE.command)
+        assertEquals(InputCommand.Shortcut(listOf("alt", "enter")), ContextMenuQuickAction.PROPERTIES.command)
+
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vmStore = androidx.lifecycle.ViewModelStore()
+        val vm = androidx.lifecycle.ViewModelProvider(
+            vmStore,
+            androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(app)
+        )[AirKeyViewModel::class.java]
+        try {
+            org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+
+            // Right-click triggers Smart Context Menu Navigator
+            vm.onRightButtonClick()
+            assertTrue(vm.contextMenuNavigatorVisible.value)
+
+        // Arrow navigation & submenu expansion keep navigator open
+        vm.contextMenuNavigateUp()
+        vm.contextMenuNavigateDown()
+        vm.contextMenuExpandSubmenu()
+        assertTrue(vm.contextMenuNavigatorVisible.value)
+
+        // OK auto-dismisses
+        vm.contextMenuConfirmOk()
+        org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+
+        // Esc auto-dismisses
+        vm.onRightButtonClick()
+        assertTrue(vm.contextMenuNavigatorVisible.value)
+        vm.contextMenuCancelEsc()
+        org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+
+        // Quick action auto-dismisses
+        vm.onRightButtonClick()
+        assertTrue(vm.contextMenuNavigatorVisible.value)
+        vm.contextMenuQuickAction(ContextMenuQuickAction.RENAME)
+        org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+
+        // Touchpad tap auto-dismisses
+        vm.onRightButtonClick()
+        assertTrue(vm.contextMenuNavigatorVisible.value)
+        vm.onTrackpadTap()
+        org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+
+        // Switching to Keyboard auto-dismisses
+        vm.onRightButtonClick()
+        assertTrue(vm.contextMenuNavigatorVisible.value)
+        vm.switchMode(InputMode.KEYBOARD)
+        org.junit.Assert.assertFalse(vm.contextMenuNavigatorVisible.value)
+        } finally {
+            vm.disconnect()
+            vmStore.clear()
+        }
+    }
+
+    @Test
+    fun keyboardLanguageSwitchClearsLatchedModifiersAndPcReceiverCoversAllShortcuts() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vmStore = androidx.lifecycle.ViewModelStore()
+        val vm = androidx.lifecycle.ViewModelProvider(
+            vmStore,
+            androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(app)
+        )[AirKeyViewModel::class.java]
+        try {
+            vm.onKeyboardKeyTap("ctrl")
+            assertTrue("ctrl" in vm.latchedModifiers.value)
+
+            vm.toggleKeyboardLanguage()
+            assertTrue("Latched modifiers must reset when switching language", vm.latchedModifiers.value.isEmpty())
+
+            val pyText = app.assets.open("pc_receiver.py").bufferedReader().use { it.readText() }
+            assertTrue(pyText.contains("MOUSEEVENTF_MIDDLEDOWN = 0x0020"))
+            assertTrue(pyText.contains("MOUSEEVENTF_MIDDLEUP = 0x0040"))
+            assertTrue(pyText.contains("GetAsyncKeyState(0x04)"))
+            assertTrue(pyText.contains("\";\": 0xBA"))
+            assertTrue(pyText.contains("\"insert\": 0x2D"))
+            org.junit.Assert.assertFalse(
+                "Unshifted '+' in WIN_VK_MAP would drop Shift and type '=' instead of '+'",
+                pyText.contains("\"+\": 0xBB")
+            )
+
+            val allShortcutKeys = ShortcutRepository.defaultShortcuts.flatMap { it.keys }.toSet()
+            allShortcutKeys.forEach { keyToken ->
+                assertTrue(
+                    "pc_receiver.py must map shortcut token '$keyToken'",
+                    keyToken.length == 1 || pyText.contains("\"$keyToken\"")
+                )
+            }
+            // Allow background DataStore/sync IO launched by toggleKeyboardLanguage to complete before sandbox cleanup
+            delay(250L)
+        } finally {
+            vm.disconnect()
+            vmStore.clear()
+        }
     }
 }
 

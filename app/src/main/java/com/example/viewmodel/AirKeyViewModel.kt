@@ -20,6 +20,7 @@ import com.example.model.BondedBtDevice
 import com.example.model.ConnectionDiagnostics
 import com.example.model.ConnectionMode
 import com.example.model.ConnectionState
+import com.example.model.ContextMenuQuickAction
 import com.example.model.DeckSubMode
 import com.example.model.DiscoveredLaptop
 import com.example.model.InputCommand
@@ -207,6 +208,9 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     private val _tamilComposePreview = MutableStateFlow("")
     val tamilComposePreview: StateFlow<String> = _tamilComposePreview.asStateFlow()
 
+    private val _contextMenuNavigatorVisible = MutableStateFlow(false)
+    val contextMenuNavigatorVisible: StateFlow<Boolean> = _contextMenuNavigatorVisible.asStateFlow()
+
     private var lastTamilConsonantOrCluster: String = ""
 
     init {
@@ -300,6 +304,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     fun switchMode(mode: InputMode) {
         if (_inputMode.value != mode) {
             _activeTooltipShortcut.value = null
+            _contextMenuNavigatorVisible.value = false
             _inputMode.value = mode
             soundEngine.playModeSwitch()
             performHapticTick(heavy = true)
@@ -323,6 +328,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         }
         lastTamilConsonantOrCluster = ""
         _tamilComposePreview.value = ""
+        _latchedModifiers.value = emptySet()
         _settings.value = _settings.value.copy(keyboardLanguage = next)
         soundEngine.playModeSwitch()
         performHapticTick(heavy = true)
@@ -496,6 +502,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     fun releaseAllActiveInputs(pauseTransport: Boolean = false) {
         _latchedModifiers.value = emptySet()
         _activeTooltipShortcut.value = null
+        _contextMenuNavigatorVisible.value = false
         lastTamilConsonantOrCluster = ""
         inputDispatchEngine.clearPendingState(pauseLoop = pauseTransport)
         if (_settings.value.connectionMode == ConnectionMode.WIFI_5GHZ) {
@@ -794,6 +801,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onTrackpadTap() {
+        _contextMenuNavigatorVisible.value = false
         soundEngine.playMouseClickDown()
         inputDispatchEngine.enqueue(InputCommand.LeftClick)
         performHapticTick()
@@ -805,6 +813,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onLeftButtonDown() {
+        _contextMenuNavigatorVisible.value = false
         soundEngine.playMouseClickDown()
         inputDispatchEngine.enqueue(InputCommand.LeftDown)
         performHapticTick()
@@ -818,7 +827,51 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     fun onRightButtonClick() {
         soundEngine.playMouseClickDown()
         inputDispatchEngine.enqueue(InputCommand.RightClick)
+        _contextMenuNavigatorVisible.value = true
         performHapticTick()
+    }
+
+    fun dismissContextMenuNavigator() {
+        _contextMenuNavigatorVisible.value = false
+    }
+
+    fun contextMenuNavigateUp() {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(InputCommand.KeyPress("up"))
+        performHapticTick()
+    }
+
+    fun contextMenuNavigateDown() {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(InputCommand.KeyPress("down"))
+        performHapticTick()
+    }
+
+    fun contextMenuExpandSubmenu() {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(InputCommand.KeyPress("right"))
+        performHapticTick()
+    }
+
+    fun contextMenuConfirmOk() {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(InputCommand.KeyPress("enter"))
+        _contextMenuNavigatorVisible.value = false
+        performHapticTick(heavy = true)
+    }
+
+    fun contextMenuCancelEsc() {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(InputCommand.KeyPress("esc"))
+        _contextMenuNavigatorVisible.value = false
+        performHapticTick()
+    }
+
+    fun contextMenuQuickAction(action: ContextMenuQuickAction) {
+        soundEngine.playKeyDown()
+        inputDispatchEngine.enqueue(action.command)
+        _contextMenuNavigatorVisible.value = false
+        performHapticTick(heavy = true)
     }
 
     fun onKeyboardKeyDownSound() {
@@ -939,6 +992,7 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         userPausedWifiWatchdog = true
         _latchedModifiers.value = emptySet()
         _activeTooltipShortcut.value = null
+        _contextMenuNavigatorVisible.value = false
         lastTamilConsonantOrCluster = ""
         inputDispatchEngine.clearPendingState(pauseLoop = true)
         performHapticTick(heavy = true)

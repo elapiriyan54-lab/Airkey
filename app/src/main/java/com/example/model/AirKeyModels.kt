@@ -99,6 +99,23 @@ sealed interface InputCommand {
     data class PresentationControl(val action: String) : InputCommand
 }
 
+enum class ContextMenuQuickAction(
+    val id: String,
+    val label: String,
+    val command: InputCommand
+) {
+    OPEN("open", "Open", InputCommand.KeyPress("enter")),
+    RENAME("rename", "Rename", InputCommand.KeyPress("f2")),
+    COPY("copy", "Copy", InputCommand.Shortcut(listOf("ctrl", "c"))),
+    CUT("cut", "Cut", InputCommand.Shortcut(listOf("ctrl", "x"))),
+    DELETE("delete", "Delete", InputCommand.KeyPress("delete")),
+    PROPERTIES("properties", "Props", InputCommand.Shortcut(listOf("alt", "enter")));
+
+    companion object {
+        fun byId(id: String): ContextMenuQuickAction? = entries.firstOrNull { it.id == id }
+    }
+}
+
 enum class ShortcutIconType {
     COPY,
     PASTE,
