@@ -197,14 +197,36 @@ class SettingsDialogLandscapeLayoutTest {
         composeRule.onNodeWithText("Eject").assertIsDisplayed()
         assertTrue("Eject button must fit inside 800dp landscape viewport, right=${ejectBounds.right}", ejectBounds.right.value <= 800f)
 
+        val touchpadBounds = composeRule.onNodeWithTag("precision_touchpad_surface")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "Touchpad should expand across most of the landscape split width, width=${touchpadBounds.right - touchpadBounds.left}",
+            (touchpadBounds.right - touchpadBounds.left).value >= 500f
+        )
+        assertTrue(
+            "Touchpad should expand to fill remaining vertical height, height=${touchpadBounds.bottom - touchpadBounds.top}",
+            (touchpadBounds.bottom - touchpadBounds.top).value >= 230f
+        )
+
         val navBounds = composeRule.onNodeWithTag("context_menu_navigator_bar")
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
         val leftClickBounds = composeRule.onNodeWithTag("left_click_button")
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
-        composeRule.onNodeWithTag("right_click_button").assertIsDisplayed()
+        val middleClickBounds = composeRule.onNodeWithTag("middle_click_button")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        val rightClickBounds = composeRule.onNodeWithTag("right_click_button")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
 
+        assertTrue(
+            "Left, Middle/Scroll, and Right buttons must align cleanly left-to-right",
+            leftClickBounds.right <= middleClickBounds.left &&
+                middleClickBounds.right <= rightClickBounds.left
+        )
         assertTrue(
             "Context menu navigator (bottom=${navBounds.bottom}) must stay above Left/Right click buttons (top=${leftClickBounds.top})",
             navBounds.bottom <= leftClickBounds.top
@@ -250,5 +272,13 @@ class SettingsDialogLandscapeLayoutTest {
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
         assertTrue("Keyboard Eject button must fit inside 800dp landscape viewport, right=${kbEjectBounds.right}", kbEjectBounds.right.value <= 800f)
+
+        val spaceBounds = composeRule.onNodeWithTag("key_space")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "Keyboard tray and space key should expand across the landscape viewport, bottom=${spaceBounds.bottom}",
+            spaceBounds.bottom.value in 320f..360f
+        )
     }
 }

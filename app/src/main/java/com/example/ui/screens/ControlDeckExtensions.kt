@@ -14,13 +14,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -156,165 +159,210 @@ internal fun MediaPresentationDeckPanel(
     onPresentationAction: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Section 1: Media Playback & Volume
-        Text(
-            text = "MEDIA CONTROLS",
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = theme.accentPrimary
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DeckActionPill(
-                label = "Prev",
-                icon = Icons.Default.FastRewind,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onMediaAction("prevtrack") },
-                testTag = "media_prev_button",
-                modifier = Modifier.weight(1f)
-            )
-            DeckActionPill(
-                label = "Play / Pause",
-                icon = Icons.Default.PlayArrow,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                emphasize = true,
-                onClick = { onMediaAction("playpause") },
-                testTag = "media_playpause_button",
-                modifier = Modifier.weight(1.45f)
-            )
-            DeckActionPill(
-                label = "Next",
-                icon = Icons.Default.FastForward,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onMediaAction("nexttrack") },
-                testTag = "media_next_button",
-                modifier = Modifier.weight(1f)
-            )
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val fillVertical = maxHeight >= 250.dp
+        val scrollState = rememberScrollState()
+        val columnModifier = if (fillVertical) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Column(
+            modifier = columnModifier,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            DeckActionPill(
-                label = "Mute",
-                icon = Icons.AutoMirrored.Filled.VolumeOff,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onMediaAction("volumemute") },
-                testTag = "media_mute_button",
-                modifier = Modifier.weight(1f)
+            val rowModifier = if (fillVertical) {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+            }
+            // Section 1: Media Playback & Volume
+            Text(
+                text = "MEDIA CONTROLS",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = theme.accentPrimary,
+                maxLines = 1
             )
-            DeckActionPill(
-                label = "Vol -",
-                icon = Icons.AutoMirrored.Filled.VolumeDown,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onMediaAction("volumedown") },
-                testTag = "media_voldown_button",
-                modifier = Modifier.weight(1f)
-            )
-            DeckActionPill(
-                label = "Vol +",
-                icon = Icons.AutoMirrored.Filled.VolumeUp,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onMediaAction("volumeup") },
-                testTag = "media_volup_button",
-                modifier = Modifier.weight(1f)
-            )
-        }
 
-        // Section 2: Presentation / Slide Remote
-        Text(
-            text = "PRESENTATION REMOTE",
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = theme.accentSecondary
-        )
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                DeckActionPill(
+                    label = "Prev",
+                    icon = Icons.Default.FastRewind,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onMediaAction("prevtrack") },
+                    testTag = "media_prev_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Play",
+                    icon = Icons.Default.PlayArrow,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    emphasize = true,
+                    onClick = { onMediaAction("playpause") },
+                    testTag = "media_playpause_button",
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Next",
+                    icon = Icons.Default.FastForward,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onMediaAction("nexttrack") },
+                    testTag = "media_next_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DeckActionPill(
-                label = "Start (F5)",
-                icon = Icons.Default.Slideshow,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                emphasize = true,
-                onClick = { onPresentationAction("start") },
-                testTag = "ppt_start_button",
-                modifier = Modifier.weight(1f)
-            )
-            DeckActionPill(
-                label = "Current (⇧F5)",
-                icon = Icons.Default.PresentToAll,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onPresentationAction("from_current") },
-                testTag = "ppt_from_current_button",
-                modifier = Modifier.weight(1f)
-            )
-        }
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                DeckActionPill(
+                    label = "Mute",
+                    icon = Icons.AutoMirrored.Filled.VolumeOff,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onMediaAction("volumemute") },
+                    testTag = "media_mute_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Vol -",
+                    icon = Icons.AutoMirrored.Filled.VolumeDown,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onMediaAction("volumedown") },
+                    testTag = "media_voldown_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Vol +",
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onMediaAction("volumeup") },
+                    testTag = "media_volup_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DeckActionPill(
-                label = "Prev Slide",
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onPresentationAction("prev_slide") },
-                testTag = "ppt_prev_slide_button",
-                modifier = Modifier.weight(1f)
+            // Section 2: Presentation / Slide Remote
+            Text(
+                text = "PRESENTATION REMOTE",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = theme.accentSecondary,
+                maxLines = 1
             )
-            DeckActionPill(
-                label = "Next Slide",
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                emphasize = true,
-                onClick = { onPresentationAction("next_slide") },
-                testTag = "ppt_next_slide_button",
-                modifier = Modifier.weight(1f)
-            )
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DeckActionPill(
-                label = "Black (B)",
-                icon = Icons.Default.Brightness2,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onPresentationAction("black_screen") },
-                testTag = "ppt_black_screen_button",
-                modifier = Modifier.weight(1f)
-            )
-            DeckActionPill(
-                label = "Exit (Esc)",
-                icon = Icons.Default.FullscreenExit,
-                theme = theme,
-                glowIntensity = glowIntensity,
-                onClick = { onPresentationAction("exit") },
-                testTag = "ppt_exit_button",
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                DeckActionPill(
+                    label = "Start (F5)",
+                    icon = Icons.Default.Slideshow,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    emphasize = true,
+                    onClick = { onPresentationAction("start") },
+                    testTag = "ppt_start_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Cur (⇧F5)",
+                    icon = Icons.Default.PresentToAll,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onPresentationAction("from_current") },
+                    testTag = "ppt_from_current_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                DeckActionPill(
+                    label = "Prev Slide",
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onPresentationAction("prev_slide") },
+                    testTag = "ppt_prev_slide_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Next Slide",
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    emphasize = true,
+                    onClick = { onPresentationAction("next_slide") },
+                    testTag = "ppt_next_slide_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                DeckActionPill(
+                    label = "Black (B)",
+                    icon = Icons.Default.Brightness2,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onPresentationAction("black_screen") },
+                    testTag = "ppt_black_screen_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                DeckActionPill(
+                    label = "Exit (Esc)",
+                    icon = Icons.Default.FullscreenExit,
+                    theme = theme,
+                    glowIntensity = glowIntensity,
+                    onClick = { onPresentationAction("exit") },
+                    testTag = "ppt_exit_button",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
         }
     }
 }
@@ -336,14 +384,14 @@ private fun DeckActionPill(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity * if (emphasize || pressed) 0.95f else 0.55f,
-        cornerRadius = 13.dp,
+        cornerRadius = 12.dp,
         isHighlighted = emphasize || pressed,
         isPressed = pressed,
         surfaceColor = if (emphasize) theme.accentPrimary.copy(alpha = 0.24f) else theme.glassSurface,
         borderWidth = 1.2.dp,
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 38.dp)
             .offset(y = if (pressed) 1.5.dp else 0.dp)
             .clickable(
                 interactionSource = interactionSource,

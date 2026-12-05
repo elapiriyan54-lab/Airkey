@@ -407,6 +407,10 @@ class WebSocketManager(
         sendRaw("""{"type":"left_click"}""")
     }
 
+    fun sendMiddleClick() {
+        sendRaw("""{"type":"middle_click"}""")
+    }
+
     fun sendRightClick() {
         sendRaw("""{"type":"right_click"}""")
     }

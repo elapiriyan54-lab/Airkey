@@ -824,6 +824,13 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
         inputDispatchEngine.enqueue(InputCommand.LeftUp)
     }
 
+    fun onMiddleButtonClick() {
+        _contextMenuNavigatorVisible.value = false
+        soundEngine.playMouseClickDown()
+        inputDispatchEngine.enqueue(InputCommand.MiddleClick)
+        performHapticTick()
+    }
+
     fun onRightButtonClick() {
         soundEngine.playMouseClickDown()
         inputDispatchEngine.enqueue(InputCommand.RightClick)

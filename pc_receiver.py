@@ -656,6 +656,9 @@ def handle_event(payload: dict) -> None:
     elif event_type == "left_click":
         dispatch_mouse_click("left")
 
+    elif event_type == "middle_click":
+        dispatch_mouse_click("middle")
+
     elif event_type == "right_click":
         dispatch_mouse_click("right")
 

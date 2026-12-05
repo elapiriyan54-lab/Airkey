@@ -241,6 +241,12 @@ class BluetoothHidManager(private val context: Context) {
         sendMouseReport(currentMouseButtons and 0x01.inv(), 0, 0, 0, 0)
     }
 
+    fun sendMiddleClick() {
+        sendMouseReport(currentMouseButtons or 0x04, 0, 0, 0, 0)
+        sleepBtReportGap()
+        sendMouseReport(currentMouseButtons and 0x04.inv(), 0, 0, 0, 0)
+    }
+
     fun sendRightClick() {
         sendMouseReport(currentMouseButtons or 0x02, 0, 0, 0, 0)
         sleepBtReportGap()

@@ -157,6 +157,7 @@ fun TouchpadScreen(
     onTwoFingerTapKeyboard: () -> Unit,
     onLeftButtonDown: () -> Unit,
     onLeftButtonUp: () -> Unit,
+    onMiddleButtonClick: () -> Unit = {},
     onRightButtonClick: () -> Unit,
     contextMenuNavigatorVisible: Boolean = false,
     onContextMenuUp: () -> Unit = {},
@@ -180,7 +181,7 @@ fun TouchpadScreen(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 5.dp, vertical = 4.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Compact Top Status Header (slim height to expand Touchpad upward)
@@ -198,21 +199,21 @@ fun TouchpadScreen(
                 onOpenEject = onOpenEject
             )
 
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
-            // Main Split Area: Left 65% Touchpad + Click Buttons | Right 35% Shortcuts / Media Deck
+            // Main Split Area: Left 68% Touchpad + 3-Button Mouse Bar | Right 32% Shortcuts / Media Deck
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // LEFT PANEL (~65%)
+                // LEFT PANEL (~68%): Maximum interactive Touchpad + full-width Left / Middle-Scroll / Right buttons
                 Column(
                     modifier = Modifier
-                        .weight(0.65f)
+                        .weight(0.68f)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -256,8 +257,8 @@ fun TouchpadScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .height(46.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         LeftClickGlassButton(
                             theme = theme,
@@ -268,6 +269,16 @@ fun TouchpadScreen(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .testTag("left_click_button")
+                        )
+                        MiddleScrollGlassButton(
+                            theme = theme,
+                            glowIntensity = settings.glowIntensity,
+                            onMiddleClick = onMiddleButtonClick,
+                            onScrollWheel = onScroll,
+                            modifier = Modifier
+                                .weight(0.76f)
+                                .fillMaxHeight()
+                                .testTag("middle_click_button")
                         )
                         RightClickGlassButton(
                             theme = theme,
@@ -281,27 +292,27 @@ fun TouchpadScreen(
                     }
                 }
 
-                // RIGHT PANEL (~35%): Switchable Hardware Macro Deck <-> Media & Presentation Remote
+                // RIGHT PANEL (~32%): Switchable Hardware Macro Deck <-> Media & Presentation Remote
                 LiquidGlassPanel(
                     theme = theme,
                     glowIntensity = settings.glowIntensity,
-                    cornerRadius = 20.dp,
+                    cornerRadius = 16.dp,
                     surfaceColor = theme.glassSecondarySurface,
                     showCornerScrews = true,
                     modifier = Modifier
-                        .weight(0.35f)
+                        .weight(0.32f)
                         .fillMaxHeight()
                         .testTag("shortcuts_panel")
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 6.dp, vertical = 5.dp)
                     ) {
                         // Recessed 2-Position Hardware Rocker Channel (Shortcuts | Media & PPT)
                         SkeuomorphicRecessedWell(
                             theme = theme,
-                            cornerRadius = 12.dp,
+                            cornerRadius = 10.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -332,7 +343,7 @@ fun TouchpadScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         if (deckSubMode == DeckSubMode.SHORTCUTS) {
                             Row(
@@ -346,7 +357,7 @@ fun TouchpadScreen(
                                     onSelectProfile = onSelectShortcutProfile,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Hold=Info",
                                     style = MaterialTheme.typography.labelSmall,
@@ -355,14 +366,14 @@ fun TouchpadScreen(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("shortcuts_lazy_column"),
-                                verticalArrangement = Arrangement.spacedBy(7.dp),
-                                contentPadding = PaddingValues(bottom = 6.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                contentPadding = PaddingValues(bottom = 4.dp)
                             ) {
                                 itemsIndexed(
                                     items = shortcuts,
@@ -610,16 +621,16 @@ private fun TopStatusHeader(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = settings.glowIntensity * 0.7f,
-        cornerRadius = 14.dp,
+        cornerRadius = 12.dp,
         showCornerScrews = true,
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(38.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -970,19 +981,19 @@ private fun PrecisionTouchpadSurface(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity * if (sniperModeEnabled) 1.25f else 1f,
-        cornerRadius = 22.dp,
+        cornerRadius = 16.dp,
         isHighlighted = sniperModeEnabled,
         showCornerScrews = true,
         modifier = modifier.testTag("precision_touchpad_surface")
     ) {
-        // Outer metallic housing frames an inset milled recessed slate trackpad well
+        // Outer metallic housing frames a full-expanse milled recessed slate trackpad well
         SkeuomorphicRecessedWell(
             theme = theme,
-            cornerRadius = 15.dp,
+            cornerRadius = 12.dp,
             fillColor = if (theme.isLight) Color(0x45DED9ED) else Color(0x6E06080D),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 9.dp)
+                .padding(4.dp)
         ) {
             // Pointer gesture capture & precision engraved ruler/reticle canvas
             Box(
@@ -1145,18 +1156,18 @@ private fun PrecisionTouchpadSurface(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 7.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(
                         modifier = Modifier
-                            .height(26.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(7.dp))
                             .background(theme.textPrimary.copy(alpha = 0.08f))
                             .border(
                                 1.dp,
@@ -1188,7 +1199,7 @@ private fun PrecisionTouchpadSurface(
                     val sniperPressed by sniperInteraction.collectIsPressedAsState()
                     Row(
                         modifier = Modifier
-                            .height(26.dp)
+                            .height(24.dp)
                             .offset(y = if (sniperPressed) 1.5.dp else 0.dp)
                             .drawBehind {
                                 if (!sniperPressed) {
@@ -1297,7 +1308,7 @@ private fun LeftClickGlassButton(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity,
-        cornerRadius = 16.dp,
+        cornerRadius = 14.dp,
         isHighlighted = pressed,
         isPressed = pressed,
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSurface,
@@ -1327,7 +1338,7 @@ private fun LeftClickGlassButton(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             SkeuomorphicLedDot(
                 color = theme.accentPrimary,
@@ -1338,12 +1349,13 @@ private fun LeftClickGlassButton(
                 imageVector = Icons.Default.AdsClick,
                 contentDescription = stringResource(R.string.label_left_click),
                 tint = theme.accentPrimary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             Text(
                 text = stringResource(R.string.label_left_click),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = theme.textPrimary
+                color = theme.textPrimary,
+                maxLines = 1
             )
             // Subtle machined tactile grip ridges
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1362,6 +1374,112 @@ private fun LeftClickGlassButton(
 }
 
 @Composable
+private fun MiddleScrollGlassButton(
+    theme: AirKeyThemeStyle,
+    glowIntensity: Float,
+    onMiddleClick: () -> Unit,
+    onScrollWheel: (Float, Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var pressed by remember { mutableStateOf(false) }
+    var scrolling by remember { mutableStateOf(false) }
+    val currentMiddleClick by rememberUpdatedState(onMiddleClick)
+    val currentScroll by rememberUpdatedState(onScrollWheel)
+
+    // Physical knurled scroll wheel & middle-click switch
+    LiquidGlassPanel(
+        theme = theme,
+        glowIntensity = glowIntensity,
+        cornerRadius = 14.dp,
+        isHighlighted = pressed || scrolling,
+        isPressed = pressed,
+        surfaceColor = if (pressed) theme.keycapPressed else theme.glassSecondarySurface,
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .offset(y = if (pressed) 2.dp else 0.dp)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    scrolling = false
+                    var travel = 0f
+                    var cancelled = false
+                    val slop = viewConfiguration.touchSlop * 0.65f
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed) {
+                            break
+                        }
+                        val delta = change.position - change.previousPosition
+                        travel += delta.getDistance()
+                        if (travel > slop) {
+                            scrolling = true
+                        }
+                        if (scrolling && (delta.x != 0f || delta.y != 0f)) {
+                            currentScroll(delta.x * 1.35f, delta.y * 1.35f)
+                            change.consume()
+                        }
+                        if (!scrolling && (
+                            change.position.x < -10f || change.position.y < -10f ||
+                                change.position.x > size.width + 10f || change.position.y > size.height + 10f
+                            )
+                        ) {
+                            cancelled = true
+                        }
+                    }
+                    val wasScrolling = scrolling
+                    pressed = false
+                    scrolling = false
+                    if (!wasScrolling && !cancelled) {
+                        currentMiddleClick()
+                    }
+                }
+            }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 6.dp)
+        ) {
+            SkeuomorphicRecessedWell(
+                theme = theme,
+                cornerRadius = 6.dp,
+                modifier = Modifier
+                    .width(22.dp)
+                    .height(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    repeat(5) { idx ->
+                        Box(
+                            modifier = Modifier
+                                .width(14.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(
+                                    if (scrolling || idx == 2) theme.accentPrimary.copy(alpha = 0.85f)
+                                    else theme.textSecondary.copy(alpha = 0.45f)
+                                )
+                        )
+                    }
+                }
+            }
+            Text(
+                text = if (scrolling) "SCROLLING" else "MID / SCROLL",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (scrolling) theme.accentPrimary else theme.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun RightClickGlassButton(
     theme: AirKeyThemeStyle,
     glowIntensity: Float,
@@ -1374,7 +1492,7 @@ private fun RightClickGlassButton(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity,
-        cornerRadius = 16.dp,
+        cornerRadius = 14.dp,
         isHighlighted = pressed,
         isPressed = pressed,
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSurface,
@@ -1407,7 +1525,7 @@ private fun RightClickGlassButton(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(3) {
@@ -1424,12 +1542,13 @@ private fun RightClickGlassButton(
                 imageVector = Icons.Default.TouchApp,
                 contentDescription = stringResource(R.string.label_right_click),
                 tint = theme.accentSecondary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
             Text(
                 text = stringResource(R.string.label_right_click),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = theme.textPrimary
+                color = theme.textPrimary,
+                maxLines = 1
             )
             SkeuomorphicLedDot(
                 color = theme.accentSecondary,
@@ -1473,14 +1592,14 @@ private fun ShortcutGlassPill(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = glowIntensity * 0.65f,
-        cornerRadius = 14.dp,
+        cornerRadius = 12.dp,
         isHighlighted = active,
         isPressed = active,
         surfaceColor = if (isHeld) theme.keycapPressed else pillColor,
         borderWidth = 1.2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(44.dp)
             .offset(y = if (active) 1.5.dp else 0.dp)
             .testTag("shortcut_pill_${shortcut.id}")
             .pointerInput(shortcut.id) {

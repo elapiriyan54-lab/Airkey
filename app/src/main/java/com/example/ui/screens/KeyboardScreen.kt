@@ -118,12 +118,12 @@ fun KeyboardScreen(
                     onDoubleTap = { currentSwitchToTrackpad() }
                 )
             }
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 5.dp, vertical = 4.dp)
             .testTag("keyboard_mode_container")
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             // Sleek Double-Tap Gesture Header Bar with EN <-> தமிழ் Indicator, Latency & Compose Preview
             KeyboardHeaderBar(
@@ -188,10 +188,10 @@ fun KeyboardScreen(
                 }
             }
 
-            // 6 Responsive 3D Mechanical Keycap Rows inside a Milled Skeuomorphic Keyboard Tray
+            // 6 Responsive 3D Mechanical Keycap Rows inside a Full-Expanse Milled Skeuomorphic Keyboard Tray
             SkeuomorphicRecessedWell(
                 theme = theme,
-                cornerRadius = 16.dp,
+                cornerRadius = 14.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -199,15 +199,15 @@ fun KeyboardScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                        .padding(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     rows.forEachIndexed { rowIndex, rowKeys ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             rowKeys.forEachIndexed { colIndex, spec ->
                                 val isLatched = when {
@@ -274,11 +274,11 @@ private fun KeyboardHeaderBar(
     LiquidGlassPanel(
         theme = theme,
         glowIntensity = settings.glowIntensity * 0.65f,
-        cornerRadius = 14.dp,
+        cornerRadius = 12.dp,
         showCornerScrews = true,
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(36.dp)
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { currentSwitch() })
             }
@@ -287,17 +287,17 @@ private fun KeyboardHeaderBar(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             SkeuomorphicRecessedWell(
                 theme = theme,
-                cornerRadius = 9.dp,
+                cornerRadius = 8.dp,
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .height(28.dp)
+                    .height(26.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -390,7 +390,7 @@ private fun KeyboardHeaderBar(
                 val langRim = if (isTamil) theme.accentSecondary else theme.accentPrimary
                 Box(
                     modifier = Modifier
-                        .height(28.dp)
+                        .height(26.dp)
                         .offset(y = if (langPressed) 1.5.dp else 0.dp)
                         .drawBehind {
                             if (!langPressed) {
@@ -457,7 +457,7 @@ private fun KeyboardHeaderBar(
                 val padPressed by padInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
-                        .height(28.dp)
+                        .height(26.dp)
                         .offset(y = if (padPressed) 1.5.dp else 0.dp)
                         .drawBehind {
                             if (!padPressed) {
@@ -515,7 +515,7 @@ private fun KeyboardHeaderBar(
                 val aiPressed by aiInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .offset(y = if (aiPressed) 1.5.dp else 0.dp)
                         .drawBehind {
                             if (!aiPressed) {
@@ -562,7 +562,7 @@ private fun KeyboardHeaderBar(
                 val settingsPressed by settingsInteraction.collectIsPressedAsState()
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .offset(y = if (settingsPressed) 1.5.dp else 0.dp)
                         .drawBehind {
                             if (!settingsPressed) {
@@ -610,7 +610,7 @@ private fun KeyboardHeaderBar(
                 val ejectTint = Color(0xFFFF5C77)
                 Box(
                     modifier = Modifier
-                        .height(28.dp)
+                        .height(26.dp)
                         .offset(y = if (ejectPressed) 1.5.dp else 0.dp)
                         .drawBehind {
                             if (!ejectPressed) {

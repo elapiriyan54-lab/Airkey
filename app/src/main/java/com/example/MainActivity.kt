@@ -2,8 +2,13 @@ package com.example
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,9 +57,20 @@ class MainActivity : ComponentActivity() {
         // Mandatory: Configure Firebase App Check with launch intent before UI/ViewModels
         configureAppCheck(this, intent)
 
-        // Programmatic Landscape Lock
+        // Programmatic Landscape Lock + Edge-to-Edge Viewport Maximization
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.statusBars())
+        }
 
         setContent {
             val airKeyViewModel: AirKeyViewModel = viewModel()
@@ -177,6 +193,7 @@ private fun AirKeyRoot(
                         onTwoFingerTapKeyboard = { airKeyViewModel.switchMode(InputMode.KEYBOARD) },
                         onLeftButtonDown = airKeyViewModel::onLeftButtonDown,
                         onLeftButtonUp = airKeyViewModel::onLeftButtonUp,
+                        onMiddleButtonClick = airKeyViewModel::onMiddleButtonClick,
                         onRightButtonClick = airKeyViewModel::onRightButtonClick,
                         contextMenuNavigatorVisible = contextMenuNavigatorVisible,
                         onContextMenuUp = airKeyViewModel::contextMenuNavigateUp,

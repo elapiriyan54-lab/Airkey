@@ -90,6 +90,7 @@ sealed interface InputCommand {
     data object LeftDown : InputCommand
     data object LeftUp : InputCommand
     data object LeftClick : InputCommand
+    data object MiddleClick : InputCommand
     data object RightClick : InputCommand
     data class Scroll(val dx: Float, val dy: Float) : InputCommand
     data class Shortcut(val keys: List<String>) : InputCommand
