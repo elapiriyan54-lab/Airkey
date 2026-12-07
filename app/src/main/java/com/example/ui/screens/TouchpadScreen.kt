@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -107,6 +106,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -494,7 +494,9 @@ private fun DeckLayerSwitchPill(
     Row(
         modifier = modifier
             .height(28.dp)
-            .offset(y = if (pressed) 1.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.dp.toPx() else 0f
+            }
             .clip(RoundedCornerShape(9.dp))
             .background(
                 if (selected || pressed) {
@@ -668,7 +670,9 @@ private fun TopStatusHeader(
                 Row(
                     modifier = Modifier
                         .height(28.dp)
-                        .offset(y = if (modePressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (modePressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!modePressed) {
                                 drawRoundRect(
@@ -884,7 +888,9 @@ private fun HeaderIconButton(
     Row(
         modifier = Modifier
             .height(30.dp)
-            .offset(y = if (pressed) 1.5.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.5.dp.toPx() else 0f
+            }
             .drawBehind {
                 if (!pressed) {
                     drawRoundRect(
@@ -1200,7 +1206,9 @@ private fun PrecisionTouchpadSurface(
                     Row(
                         modifier = Modifier
                             .height(24.dp)
-                            .offset(y = if (sniperPressed) 1.5.dp else 0.dp)
+                            .graphicsLayer {
+                                translationY = if (sniperPressed) 1.5.dp.toPx() else 0f
+                            }
                             .drawBehind {
                                 if (!sniperPressed) {
                                     drawRoundRect(
@@ -1314,7 +1322,9 @@ private fun LeftClickGlassButton(
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSurface,
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .offset(y = if (pressed) 2.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 2.dp.toPx() else 0f
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1396,7 +1406,9 @@ private fun MiddleScrollGlassButton(
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSecondarySurface,
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .offset(y = if (pressed) 2.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 2.dp.toPx() else 0f
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -1498,7 +1510,9 @@ private fun RightClickGlassButton(
         surfaceColor = if (pressed) theme.keycapPressed else theme.glassSurface,
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .offset(y = if (pressed) 2.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 2.dp.toPx() else 0f
+            }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -1600,7 +1614,9 @@ private fun ShortcutGlassPill(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .offset(y = if (active) 1.5.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (active) 1.5.dp.toPx() else 0f
+            }
             .testTag("shortcut_pill_${shortcut.id}")
             .pointerInput(shortcut.id) {
                 awaitEachGesture {
@@ -1911,7 +1927,9 @@ private fun ContextNavKeyButton(
     Row(
         modifier = modifier
             .height(36.dp)
-            .offset(y = if (pressed) 1.5.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.5.dp.toPx() else 0f
+            }
             .drawBehind {
                 if (!pressed) {
                     drawRoundRect(
@@ -1986,7 +2004,9 @@ private fun ContextQuickActionChip(
     Row(
         modifier = Modifier
             .height(29.dp)
-            .offset(y = if (pressed) 1.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.dp.toPx() else 0f
+            }
             .clip(RoundedCornerShape(7.dp))
             .background(
                 Brush.verticalGradient(

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,6 +70,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +85,8 @@ import com.example.model.DeveloperIdentity
 import com.example.model.ManualCategory
 import com.example.model.UserManualRepository
 import com.example.ui.components.LiquidGlassPanel
+import com.example.ui.components.SkeuomorphicLedDot
+import com.example.ui.components.SkeuomorphicPlaqueRow
 import com.example.ui.components.SkeuomorphicRecessedWell
 import com.example.ui.theme.AirKeyThemeStyle
 
@@ -123,25 +125,22 @@ internal fun UserManualTabContent(
             ) {
                 items(UserManualRepository.sections, key = { it.category.name }) { section ->
                     val isSelected = section.category == selectedCategory
-                    Row(
+                    SkeuomorphicPlaqueRow(
+                        theme = theme,
+                        isActive = isSelected,
+                        cornerRadius = 12.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        onClick = { selectedCategory = section.category },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (isSelected) theme.accentPrimary.copy(alpha = 0.22f)
-                                else theme.textPrimary.copy(alpha = 0.05f)
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) theme.accentPrimary else theme.borderColors.first().copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { selectedCategory = section.category }
-                            .padding(horizontal = 10.dp, vertical = 10.dp)
-                            .testTag("manual_topic_${section.category.name}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .testTag("manual_topic_${section.category.name}")
                     ) {
+                        SkeuomorphicLedDot(
+                            color = theme.accentPrimary,
+                            isLit = isSelected,
+                            size = 6.5.dp
+                        )
                         Icon(
                             imageVector = manualIconFor(section.category),
                             contentDescription = null,
@@ -168,17 +167,15 @@ internal fun UserManualTabContent(
             }
 
             // Qubit + Developer by Elapiriyan Footer Pill inside Manual
-            Row(
+            SkeuomorphicPlaqueRow(
+                theme = theme,
+                isActive = true,
+                cornerRadius = 12.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                onClick = onJumpToFounderTab,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(theme.textPrimary.copy(alpha = 0.06f))
-                    .border(1.dp, theme.accentPrimary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .clickable(onClick = onJumpToFounderTab)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .testTag("manual_brand_footer_button"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .testTag("manual_brand_footer_button")
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -219,13 +216,53 @@ internal fun UserManualTabContent(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+            val bannerShape = remember { RoundedCornerShape(14.dp) }
+            val bannerRimBrush = remember(theme.id) {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.55f),
+                        theme.accentPrimary.copy(alpha = 0.65f),
+                        Color.Black.copy(alpha = 0.72f)
+                    )
+                )
+            }
+            val bannerScrimBrush = remember {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.15f),
+                        Color.Black.copy(alpha = 0.78f)
+                    )
+                )
+            }
+            val chipShape = remember { RoundedCornerShape(50) }
+            val chipBgBrush = remember(theme.id) {
+                Brush.verticalGradient(
+                    listOf(theme.accentPrimary.copy(alpha = 0.24f), theme.accentPrimary.copy(alpha = 0.10f))
+                )
+            }
+            val chipRimBrush = remember(theme.id) {
+                Brush.verticalGradient(
+                    listOf(theme.accentPrimary.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.55f))
+                )
+            }
+            val stepBadgeBrush = remember(theme.id) {
+                Brush.linearGradient(
+                    listOf(theme.accentPrimary.copy(alpha = 0.42f), theme.accentSecondary.copy(alpha = 0.22f))
+                )
+            }
+            val stepBadgeRimBrush = remember(theme.id) {
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.75f), theme.accentPrimary, Color.Black.copy(alpha = 0.65f))
+                )
+            }
+
             // Illustrated Visual Banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(148.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, theme.accentPrimary.copy(alpha = 0.40f), RoundedCornerShape(14.dp))
+                    .clip(bannerShape)
+                    .border(1.4.dp, bannerRimBrush, bannerShape)
             ) {
                 Image(
                     painter = painterResource(id = activeSection.illustrationRes),
@@ -236,14 +273,7 @@ internal fun UserManualTabContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Black.copy(alpha = 0.15f),
-                                    Color.Black.copy(alpha = 0.78f)
-                                )
-                            )
-                        )
+                        .background(bannerScrimBrush)
                         .padding(12.dp),
                     contentAlignment = Alignment.BottomStart
                 ) {
@@ -273,9 +303,9 @@ internal fun UserManualTabContent(
                 activeSection.highlights.forEach { badge ->
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(theme.accentPrimary.copy(alpha = 0.16f))
-                            .border(1.dp, theme.accentPrimary.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .clip(chipShape)
+                            .background(chipBgBrush)
+                            .border(1.dp, chipRimBrush, chipShape)
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
@@ -290,22 +320,20 @@ internal fun UserManualTabContent(
 
             // Step-by-Step Instructions
             activeSection.steps.forEach { step ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(theme.textPrimary.copy(alpha = 0.05f))
-                        .border(1.dp, theme.borderColors.first().copy(alpha = 0.22f), RoundedCornerShape(12.dp))
-                        .padding(10.dp),
+                SkeuomorphicPlaqueRow(
+                    theme = theme,
+                    cornerRadius = 12.dp,
+                    contentPadding = PaddingValues(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(
                         modifier = Modifier
                             .size(26.dp)
                             .clip(CircleShape)
-                            .background(theme.accentPrimary.copy(alpha = 0.25f))
-                            .border(1.dp, theme.accentPrimary, CircleShape),
+                            .background(stepBadgeBrush)
+                            .border(1.2.dp, stepBadgeRimBrush, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -633,19 +661,25 @@ private fun QubitMonogramBadge(
 ) {
     val accent = theme.accentPrimary
     val secondary = theme.accentSecondary
-    val shape = RoundedCornerShape(8.dp)
+    val shape = remember { RoundedCornerShape(8.dp) }
+    val bgBrush = remember(theme.id) {
+        Brush.linearGradient(
+            colors = listOf(
+                accent.copy(alpha = 0.24f),
+                secondary.copy(alpha = 0.14f)
+            )
+        )
+    }
+    val rimBrush = remember(theme.id) {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.55f), accent.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.65f))
+        )
+    }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.20f),
-                        secondary.copy(alpha = 0.12f)
-                    )
-                )
-            )
-            .border(1.dp, accent.copy(alpha = 0.40f), shape),
+            .background(bgBrush)
+            .border(1.2.dp, rimBrush, shape),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(16.dp)) {
@@ -688,38 +722,41 @@ private fun FooterContactLinkItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val shape = remember { RoundedCornerShape(10.dp) }
+    val bgBrush = remember(theme.id, pressed) {
+        Brush.verticalGradient(
+            if (pressed) {
+                listOf(
+                    theme.textPrimary.copy(alpha = 0.03f),
+                    theme.accentPrimary.copy(alpha = 0.12f)
+                )
+            } else {
+                listOf(
+                    theme.textPrimary.copy(alpha = if (theme.isLight) 0.06f else 0.09f),
+                    theme.textPrimary.copy(alpha = if (theme.isLight) 0.03f else 0.04f)
+                )
+            }
+        )
+    }
+    val rimBrush = remember(theme.id, pressed) {
+        Brush.verticalGradient(
+            if (pressed) {
+                listOf(Color.Black.copy(alpha = 0.65f), theme.accentPrimary.copy(alpha = 0.5f))
+            } else {
+                listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.52f))
+            }
+        )
+    }
 
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .offset(y = if (pressed) 1.dp else 0.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    if (pressed) {
-                        listOf(
-                            theme.textPrimary.copy(alpha = 0.03f),
-                            theme.accentPrimary.copy(alpha = 0.12f)
-                        )
-                    } else {
-                        listOf(
-                            theme.textPrimary.copy(alpha = if (theme.isLight) 0.06f else 0.09f),
-                            theme.textPrimary.copy(alpha = if (theme.isLight) 0.03f else 0.04f)
-                        )
-                    }
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    if (pressed) {
-                        listOf(Color.Black.copy(alpha = 0.65f), theme.accentPrimary.copy(alpha = 0.5f))
-                    } else {
-                        listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.52f))
-                    }
-                ),
-                shape = RoundedCornerShape(10.dp)
-            )
+            .graphicsLayer {
+                translationY = if (pressed) 1.dp.toPx() else 0f
+            }
+            .clip(shape)
+            .background(bgBrush)
+            .border(width = 1.dp, brush = rimBrush, shape = shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

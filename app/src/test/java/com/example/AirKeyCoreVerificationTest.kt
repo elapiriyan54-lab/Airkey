@@ -187,6 +187,14 @@ class AirKeyCoreVerificationTest {
                 "Theme ${theme.id} rendered flat/low-variance image (${sampledColors.size} distinct colors)",
                 sampledColors.size >= 25
             )
+
+            val thumbBitmap = ThemeBackgroundEngine.getOrRenderThumbnailImmediate(theme)
+            assertEquals(240, thumbBitmap.width)
+            assertEquals(135, thumbBitmap.height)
+            assertTrue(
+                "Thumbnail cache should retain ${theme.id}",
+                ThemeBackgroundEngine.getCachedThumbnailOrNull(theme.id) != null
+            )
         }
     }
 

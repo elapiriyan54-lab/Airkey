@@ -31,13 +31,21 @@ object ThemeBackgroundEngine {
 
     private const val WIDTH = 1280
     private const val HEIGHT = 720
+    private const val THUMB_WIDTH = 240
+    private const val THUMB_HEIGHT = 135
 
-    private val cache = LruCache<String, Bitmap>(5)
+    private val cache = LruCache<String, Bitmap>(4)
+    private val previewCache = LruCache<String, Bitmap>(12)
     private val cacheLock = Any()
+    private val previewLock = Any()
     private val prewarmScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun getCachedOrNull(themeId: String): Bitmap? = synchronized(cacheLock) {
         cache.get(themeId)
+    }
+
+    fun getCachedThumbnailOrNull(themeId: String): Bitmap? = synchronized(previewLock) {
+        previewCache.get(themeId)
     }
 
     /**
@@ -47,7 +55,7 @@ object ThemeBackgroundEngine {
         synchronized(cacheLock) {
             cache.get(theme.id)?.let { return it }
         }
-        val rendered = renderSceneBitmap(theme)
+        val rendered = renderSceneBitmap(theme, WIDTH, HEIGHT)
         synchronized(cacheLock) {
             cache.get(theme.id)?.let { return it }
             cache.put(theme.id, rendered)
@@ -55,8 +63,28 @@ object ThemeBackgroundEngine {
         return rendered
     }
 
+    /**
+     * Lightweight 240x135 preview bitmap cached across all 11 themes (~1.4 MB total) so Settings -> Themes
+     * scrolls smoothly with zero GC thrashing or bitmap eviction storms.
+     */
+    fun getOrRenderThumbnailImmediate(theme: AirKeyThemeStyle): Bitmap {
+        synchronized(previewLock) {
+            previewCache.get(theme.id)?.let { return it }
+        }
+        val rendered = renderSceneBitmap(theme, THUMB_WIDTH, THUMB_HEIGHT)
+        synchronized(previewLock) {
+            previewCache.get(theme.id)?.let { return it }
+            previewCache.put(theme.id, rendered)
+        }
+        return rendered
+    }
+
     suspend fun getOrRenderSceneBitmap(theme: AirKeyThemeStyle): Bitmap = withContext(Dispatchers.Default) {
         getOrRenderImmediate(theme)
+    }
+
+    suspend fun getOrRenderThumbnailBitmap(theme: AirKeyThemeStyle): Bitmap = withContext(Dispatchers.Default) {
+        getOrRenderThumbnailImmediate(theme)
     }
 
     fun prewarmSingleThemeAsync(theme: AirKeyThemeStyle) {
@@ -66,11 +94,11 @@ object ThemeBackgroundEngine {
         }
     }
 
-    private fun renderSceneBitmap(theme: AirKeyThemeStyle): Bitmap {
-        val bmp = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+    private fun renderSceneBitmap(theme: AirKeyThemeStyle, targetWidth: Int, targetHeight: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val w = WIDTH.toFloat()
-        val h = HEIGHT.toFloat()
+        val w = targetWidth.toFloat()
+        val h = targetHeight.toFloat()
 
         // Base multi-stop studio gradient
         val bgColors = theme.backgroundColors.map { it.toArgb() }.toIntArray()
@@ -116,20 +144,22 @@ object ThemeBackgroundEngine {
         h: Float,
         theme: AirKeyThemeStyle
     ) {
+        val scale = (w / WIDTH.toFloat()).coerceIn(0.18f, 1f)
         when (theme.pattern) {
             // Brushed anodized aluminum / graphite metal horizontal hairline grain
             BackdropPattern.LIQUID_GOLD,
             BackdropPattern.OCEAN_WATER,
             BackdropPattern.AURORA_RIBBONS -> {
                 val grainPaint = Paint().apply {
-                    strokeWidth = 1.1f
+                    strokeWidth = (1.1f * scale).coerceAtLeast(0.75f)
                 }
                 val rng = Random(theme.id.hashCode())
+                val step = (3.5f * (1f / scale.coerceAtLeast(0.45f))).coerceAtLeast(3.5f)
                 var y = 0f
                 while (y < h) {
                     grainPaint.color = if (rng.nextBoolean()) 0x0CFFFFFF else 0x10000000
                     canvas.drawLine(0f, y, w, y, grainPaint)
-                    y += 3.5f
+                    y += step
                 }
             }
             // Stitched full-grain saddle / morocco leather texture + perimeter saddle stitch
@@ -137,22 +167,28 @@ object ThemeBackgroundEngine {
             BackdropPattern.BERRY_BUBBLES -> {
                 val pebbleRng = Random(theme.id.hashCode() + 19)
                 val pebblePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                repeat(280) {
+                val count = (280 * scale).toInt().coerceAtLeast(48)
+                repeat(count) {
                     pebblePaint.color = if (it % 2 == 0) 0x10FFFFFF else 0x1A000000
                     canvas.drawCircle(
                         pebbleRng.nextFloat() * w,
                         pebbleRng.nextFloat() * h,
-                        1.8f + pebbleRng.nextFloat() * 3.5f,
+                        (1.8f + pebbleRng.nextFloat() * 3.5f) * scale.coerceAtLeast(0.4f),
                         pebblePaint
                     )
                 }
+                val inset = (22f * scale).coerceAtLeast(5f)
                 val stitchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
-                    strokeWidth = 2.2f
+                    strokeWidth = (2.2f * scale).coerceAtLeast(1.1f)
                     color = (theme.accentPrimary.toArgb() and 0x00FFFFFF) or 0x66000000
-                    pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 9f), 0f)
+                    pathEffect = android.graphics.DashPathEffect(
+                        floatArrayOf((12f * scale).coerceAtLeast(4f), (9f * scale).coerceAtLeast(3f)),
+                        0f
+                    )
                 }
-                canvas.drawRoundRect(22f, 22f, w - 22f, h - 22f, 26f, 26f, stitchPaint)
+                val corner = (26f * scale).coerceAtLeast(6f)
+                canvas.drawRoundRect(inset, inset, w - inset, h - inset, corner, corner, stitchPaint)
             }
             // Forged basalt / hammered copper micro-pitting & matte slate grain
             BackdropPattern.LAVA_EMBERS,
@@ -160,12 +196,13 @@ object ThemeBackgroundEngine {
             BackdropPattern.EMERALD_JEWEL -> {
                 val pitRng = Random(theme.id.hashCode() + 31)
                 val pitPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                repeat(240) {
+                val count = (240 * scale).toInt().coerceAtLeast(44)
+                repeat(count) {
                     pitPaint.color = if (it % 3 == 0) 0x12FFFFFF else 0x1C000000
                     canvas.drawCircle(
                         pitRng.nextFloat() * w,
                         pitRng.nextFloat() * h,
-                        1.2f + pitRng.nextFloat() * 2.8f,
+                        (1.2f + pitRng.nextFloat() * 2.8f) * scale.coerceAtLeast(0.4f),
                         pitPaint
                     )
                 }
@@ -354,7 +391,7 @@ object ThemeBackgroundEngine {
             color = 0x38000000
             strokeWidth = 2.0f
         }
-        val step = 14f
+        val step = if (w < 400f) 10f else 14f
         var x = 0f
         while (x < w) {
             var y = 0f

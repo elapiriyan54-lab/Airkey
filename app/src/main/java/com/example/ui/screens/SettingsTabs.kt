@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,8 +61,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,6 +77,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -96,7 +94,9 @@ import com.example.model.MechanicalSoundProfile
 import com.example.model.ShortcutProfile
 import com.example.model.WindowsShortcut
 import com.example.ui.components.SkeuomorphicLedDot
+import com.example.ui.components.SkeuomorphicPlaqueRow
 import com.example.ui.components.SkeuomorphicRecessedWell
+import com.example.ui.components.SkeuomorphicSwitchRow
 import com.example.ui.theme.AirKeyThemeStyle
 import com.example.ui.theme.AirKeyThemes
 import com.example.ui.theme.ThemeBackgroundEngine
@@ -153,35 +153,42 @@ internal fun ConnectionTabContent(
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val modeShape = remember { RoundedCornerShape(10.dp) }
                 ConnectionMode.entries.forEach { mode ->
                     val active = settings.connectionMode == mode
                     val modeInteraction = remember { MutableInteractionSource() }
                     val modePressed by modeInteraction.collectIsPressedAsState()
+                    val modeBgBrush = remember(theme.id, active, modePressed) {
+                        Brush.verticalGradient(
+                            when {
+                                modePressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
+                                active -> listOf(theme.accentPrimary.copy(alpha = 0.32f), theme.accentPrimary.copy(alpha = 0.14f))
+                                else -> listOf(theme.textPrimary.copy(alpha = 0.08f), Color.Transparent)
+                            }
+                        )
+                    }
+                    val modeBorderBrush = remember(theme.id, active, modePressed) {
+                        Brush.verticalGradient(
+                            when {
+                                modePressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
+                                active -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
+                                else -> listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f))
+                            }
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .offset(y = if (modePressed) 1.5.dp else 0.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    when {
-                                        modePressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
-                                        active -> listOf(theme.accentPrimary.copy(alpha = 0.32f), theme.accentPrimary.copy(alpha = 0.14f))
-                                        else -> listOf(theme.textPrimary.copy(alpha = 0.08f), Color.Transparent)
-                                    }
-                                )
-                            )
+                            .graphicsLayer {
+                                translationY = if (modePressed) 1.5.dp.toPx() else 0f
+                            }
+                            .clip(modeShape)
+                            .background(modeBgBrush)
                             .border(
                                 width = if (active || modePressed) 1.3.dp else 0.9.dp,
-                                brush = Brush.verticalGradient(
-                                    when {
-                                        modePressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
-                                        active -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
-                                        else -> listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f))
-                                    }
-                                ),
-                                shape = RoundedCornerShape(10.dp)
+                                brush = modeBorderBrush,
+                                shape = modeShape
                             )
                             .clickable(
                                 interactionSource = modeInteraction,
@@ -276,22 +283,27 @@ internal fun ConnectionTabContent(
                     }
 
                     if (discoveredLaptops.isEmpty()) {
-                        Box(
+                        SkeuomorphicRecessedWell(
+                            theme = theme,
+                            cornerRadius = 14.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(theme.textPrimary.copy(alpha = 0.04f))
-                                .border(1.dp, theme.textSecondary.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-                                .verticalScroll(rememberScrollState())
-                                .padding(14.dp),
+                                .weight(1f),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "Run pc_receiver.py on your Windows laptop over 5 GHz Wi-Fi / Hotspot, then tap Auto-Discover. Your laptop's Hostname & current DHCP IP will appear here.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = theme.textSecondary
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Run pc_receiver.py on your Windows laptop over 5 GHz Wi-Fi / Hotspot, then tap Auto-Discover. Your laptop's Hostname & current DHCP IP will appear here.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = theme.textSecondary
+                                )
+                            }
                         }
                     } else {
                         LazyColumn(
@@ -304,31 +316,27 @@ internal fun ConnectionTabContent(
                             itemsIndexed(discoveredLaptops, key = { _, it -> "${it.hostname}@${it.ip}" }) { _, laptop ->
                                 val isActiveTarget = (connectionState as? ConnectionState.Connected)
                                     ?.targetLabel?.contains(laptop.ip) == true
-                                Row(
+                                SkeuomorphicPlaqueRow(
+                                    theme = theme,
+                                    isActive = isActiveTarget,
+                                    cornerRadius = 14.dp,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    onClick = { onSelectDiscoveredLaptop(laptop) },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(54.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(
-                                            if (isActiveTarget) theme.accentPrimary.copy(alpha = 0.18f)
-                                            else theme.textPrimary.copy(alpha = 0.06f)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (isActiveTarget) theme.accentPrimary else theme.borderColors.first().copy(alpha = 0.35f),
-                                            RoundedCornerShape(14.dp)
-                                        )
-                                        .clickable { onSelectDiscoveredLaptop(laptop) }
-                                        .padding(horizontal = 12.dp)
-                                        .testTag("discovered_laptop_${laptop.hostname}"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .height(56.dp)
+                                        .testTag("discovered_laptop_${laptop.hostname}")
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
+                                        SkeuomorphicLedDot(
+                                            color = if (isActiveTarget) Color(0xFF38E58B) else theme.accentPrimary,
+                                            isLit = isActiveTarget,
+                                            size = 7.dp
+                                        )
                                         Icon(
                                             imageVector = Icons.Default.Computer,
                                             contentDescription = null,
@@ -601,21 +609,26 @@ internal fun ConnectionTabContent(
                 )
 
                 if (bondedBtDevices.isEmpty()) {
-                    Box(
+                    SkeuomorphicRecessedWell(
+                        theme = theme,
+                        cornerRadius = 14.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(theme.textPrimary.copy(alpha = 0.04f))
-                            .border(1.dp, theme.textSecondary.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-                            .padding(16.dp),
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No paired laptops found. Tap 'Pair Laptop in System BT', pair your Windows PC via Bluetooth, then tap Refresh and select your PC below (zero PC software required).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = theme.textSecondary
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No paired laptops found. Tap 'Pair Laptop in System BT', pair your Windows PC via Bluetooth, then tap Refresh and select your PC below (zero PC software required).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = theme.textSecondary
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -626,31 +639,27 @@ internal fun ConnectionTabContent(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         itemsIndexed(bondedBtDevices, key = { _, it -> it.address }) { _, dev ->
-                            Row(
+                            SkeuomorphicPlaqueRow(
+                                theme = theme,
+                                isActive = dev.isConnected,
+                                cornerRadius = 14.dp,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                onClick = { onConnectBluetoothHost(dev.address) },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(54.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        if (dev.isConnected) theme.accentPrimary.copy(alpha = 0.18f)
-                                        else theme.textPrimary.copy(alpha = 0.06f)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (dev.isConnected) theme.accentPrimary else theme.borderColors.first().copy(alpha = 0.35f),
-                                        RoundedCornerShape(14.dp)
-                                    )
-                                    .clickable { onConnectBluetoothHost(dev.address) }
-                                    .padding(horizontal = 14.dp)
-                                    .testTag("bt_device_${dev.address}"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .height(56.dp)
+                                    .testTag("bt_device_${dev.address}")
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
+                                    SkeuomorphicLedDot(
+                                        color = if (dev.isConnected) Color(0xFF38E58B) else theme.accentPrimary,
+                                        isLit = dev.isConnected,
+                                        size = 7.dp
+                                    )
                                     Icon(
                                         imageVector = if (dev.isConnected) Icons.Default.BluetoothConnected else Icons.Default.Computer,
                                         contentDescription = null,
@@ -734,45 +743,14 @@ internal fun TouchAndSoundTabContent(
                 testTag = "sensitivity_slider"
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (settings.sniperModeEnabled) theme.accentPrimary.copy(alpha = 0.16f)
-                        else theme.textPrimary.copy(alpha = 0.05f)
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (settings.sniperModeEnabled) theme.accentPrimary.copy(alpha = 0.7f) else Color.Transparent,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Precision / Sniper Mode (0.25x)",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (settings.sniperModeEnabled) theme.accentPrimary else theme.textPrimary
-                    )
-                    Text(
-                        "Locks fine pixel-accurate tracking (also toggleable on Touchpad)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = theme.textSecondary
-                    )
-                }
-                Switch(
-                    checked = settings.sniperModeEnabled,
-                    onCheckedChange = onSniperModeChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = theme.accentPrimary,
-                        checkedTrackColor = theme.accentPrimary.copy(alpha = 0.35f)
-                    ),
-                    modifier = Modifier.testTag("sniper_mode_settings_switch")
-                )
-            }
+            SkeuomorphicSwitchRow(
+                title = "Precision / Sniper Mode (0.25x)",
+                subtitle = "Locks fine pixel-accurate tracking (also toggleable on Touchpad)",
+                checked = settings.sniperModeEnabled,
+                theme = theme,
+                onCheckedChange = onSniperModeChange,
+                switchTestTag = "sniper_mode_settings_switch"
+            )
 
             SettingsLabeledSlider(
                 label = "Two-Finger Scroll Speed",
@@ -794,29 +772,14 @@ internal fun TouchAndSoundTabContent(
                 testTag = "glow_intensity_slider"
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.textPrimary.copy(alpha = 0.05f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Haptic Vibration", style = MaterialTheme.typography.bodyLarge, color = theme.textPrimary)
-                    Text("Tactile pulse on clicks, keys, and mode switches", style = MaterialTheme.typography.labelSmall, color = theme.textSecondary)
-                }
-                Switch(
-                    checked = settings.hapticsEnabled,
-                    onCheckedChange = onHapticsChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = theme.accentPrimary,
-                        checkedTrackColor = theme.accentPrimary.copy(alpha = 0.35f)
-                    ),
-                    modifier = Modifier.testTag("haptics_toggle_switch")
-                )
-            }
+            SkeuomorphicSwitchRow(
+                title = "Haptic Vibration",
+                subtitle = "Tactile pulse on clicks, keys, and mode switches",
+                checked = settings.hapticsEnabled,
+                theme = theme,
+                onCheckedChange = onHapticsChange,
+                switchTestTag = "haptics_toggle_switch"
+            )
         }
 
         // Right: Pipeline 1 — Mechanical Switch Sound Engine
@@ -855,52 +818,16 @@ internal fun TouchAndSoundTabContent(
 
             MechanicalSoundProfile.entries.forEach { profile ->
                 val selected = settings.soundProfile == profile
-                val soundInteraction = remember { MutableInteractionSource() }
-                val soundPressed by soundInteraction.collectIsPressedAsState()
-                Row(
+                SkeuomorphicPlaqueRow(
+                    theme = theme,
+                    isActive = selected,
+                    cornerRadius = 12.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    onClick = { onSoundProfileChange(profile) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
-                        .offset(y = if (soundPressed) 1.5.dp else 0.dp)
-                        .drawBehind {
-                            if (!soundPressed) {
-                                drawRoundRect(
-                                    color = Color.Black.copy(alpha = if (theme.isLight) 0.14f else 0.38f),
-                                    topLeft = Offset(0f, 1.5.dp.toPx()),
-                                    size = Size(size.width, size.height),
-                                    cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
-                                )
-                            }
-                        }
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                when {
-                                    soundPressed -> listOf(theme.accentPrimary.copy(alpha = 0.12f), theme.accentPrimary.copy(alpha = 0.28f))
-                                    selected -> listOf(theme.accentPrimary.copy(alpha = 0.24f), theme.accentPrimary.copy(alpha = 0.10f))
-                                    else -> listOf(theme.textPrimary.copy(alpha = 0.09f), theme.textPrimary.copy(alpha = 0.03f))
-                                }
-                            )
-                        )
-                        .border(
-                            width = if (selected || soundPressed) 1.4.dp else 1.dp,
-                            brush = Brush.verticalGradient(
-                                when {
-                                    soundPressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
-                                    selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.7f))
-                                    else -> listOf(theme.glassSpecularTop.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f))
-                                }
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable(
-                            interactionSource = soundInteraction,
-                            indication = null
-                        ) { onSoundProfileChange(profile) }
-                        .padding(horizontal = 12.dp)
-                        .testTag("sound_profile_${profile.id}"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .testTag("sound_profile_${profile.id}")
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -948,29 +875,14 @@ internal fun TouchAndSoundTabContent(
                 testTag = "sound_volume_slider"
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(theme.textPrimary.copy(alpha = 0.05f))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Key-Up Return Acoustic", style = MaterialTheme.typography.bodyLarge, color = theme.textPrimary)
-                    Text("Play subtle upstroke click when releasing keycaps", style = MaterialTheme.typography.labelSmall, color = theme.textSecondary)
-                }
-                Switch(
-                    checked = settings.keyUpSoundEnabled,
-                    onCheckedChange = onKeyUpSoundChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = theme.accentPrimary,
-                        checkedTrackColor = theme.accentPrimary.copy(alpha = 0.35f)
-                    ),
-                    modifier = Modifier.testTag("key_up_sound_switch")
-                )
-            }
+            SkeuomorphicSwitchRow(
+                title = "Key-Up Return Acoustic",
+                subtitle = "Play subtle upstroke click when releasing keycaps",
+                checked = settings.keyUpSoundEnabled,
+                theme = theme,
+                onCheckedChange = onKeyUpSoundChange,
+                switchTestTag = "key_up_sound_switch"
+            )
         }
     }
 }
@@ -1036,6 +948,13 @@ internal fun ThemesSelectorTabContent(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        val cardShape = remember { RoundedCornerShape(15.dp) }
+        val swatchRimBrush = remember {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.65f))
+            )
+        }
+
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 190.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1049,40 +968,66 @@ internal fun ThemesSelectorTabContent(
                 val isSelected = item.id == activeTheme.id
                 val cardInteraction = remember { MutableInteractionSource() }
                 val cardPressed by cardInteraction.collectIsPressedAsState()
-                val sceneBmp by produceState(
-                    initialValue = ThemeBackgroundEngine.getCachedOrNull(item.id),
+                val thumbBmp by produceState(
+                    initialValue = ThemeBackgroundEngine.getCachedThumbnailOrNull(item.id),
                     key1 = item.id
                 ) {
-                    value = ThemeBackgroundEngine.getOrRenderSceneBitmap(item)
+                    value = ThemeBackgroundEngine.getOrRenderThumbnailBitmap(item)
+                }
+
+                val cardBgBrush = remember(item.id) {
+                    Brush.linearGradient(item.backgroundColors)
+                }
+                val cardBorderBrush = remember(item.id, isSelected, cardPressed) {
+                    Brush.verticalGradient(
+                        when {
+                            cardPressed -> listOf(Color.Black.copy(alpha = 0.78f), item.accentPrimary)
+                            isSelected -> listOf(item.accentPrimary, item.accentSecondary, Color.Black.copy(alpha = 0.75f))
+                            else -> listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.78f))
+                        }
+                    )
+                }
+                val cardOverlayBrush = remember(item.id) {
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            if (item.isLight) Color.White.copy(alpha = 0.44f) else item.glassSurface.copy(alpha = 0.70f),
+                            if (item.isLight) Color.White.copy(alpha = 0.24f) else item.glassSecondarySurface.copy(alpha = 0.44f)
+                        )
+                    )
+                }
+                val swatchBrush = remember(item.id) {
+                    Brush.linearGradient(listOf(item.accentPrimary, item.accentSecondary))
+                }
+                val dropColor = remember(item.isLight) {
+                    Color.Black.copy(alpha = if (item.isLight) 0.22f else 0.56f)
+                }
+                val catchlightColor = remember(item.isLight) {
+                    Color.White.copy(alpha = if (item.isLight) 0.75f else 0.38f)
                 }
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(76.dp)
-                        .offset(y = if (cardPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (cardPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!cardPressed) {
                                 drawRoundRect(
-                                    color = Color.Black.copy(alpha = if (item.isLight) 0.22f else 0.56f),
+                                    color = dropColor,
                                     topLeft = Offset(0f, 3.dp.toPx()),
                                     size = Size(size.width, size.height),
                                     cornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx())
                                 )
                             }
                         }
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Brush.linearGradient(item.backgroundColors))
+                        .clip(cardShape)
+                        .background(cardBgBrush)
                         .border(
                             width = if (isSelected || cardPressed) 2.2.dp else 1.2.dp,
-                            brush = Brush.verticalGradient(
-                                when {
-                                    cardPressed -> listOf(Color.Black.copy(alpha = 0.78f), item.accentPrimary)
-                                    isSelected -> listOf(item.accentPrimary, item.accentSecondary, Color.Black.copy(alpha = 0.75f))
-                                    else -> listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.78f))
-                                }
-                            ),
-                            shape = RoundedCornerShape(15.dp)
+                            brush = cardBorderBrush,
+                            shape = cardShape
                         )
                         .clickable(
                             interactionSource = cardInteraction,
@@ -1090,7 +1035,7 @@ internal fun ThemesSelectorTabContent(
                         ) { onSelectTheme(item.id) }
                         .testTag("theme_card_${item.id}")
                 ) {
-                    sceneBmp?.let { bmp ->
+                    thumbBmp?.let { bmp ->
                         val img = remember(bmp) { bmp.asImageBitmap() }
                         Image(
                             bitmap = img,
@@ -1102,18 +1047,10 @@ internal fun ThemesSelectorTabContent(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        if (item.isLight) Color.White.copy(alpha = 0.44f) else item.glassSurface.copy(alpha = 0.70f),
-                                        if (item.isLight) Color.White.copy(alpha = 0.24f) else item.glassSecondarySurface.copy(alpha = 0.44f)
-                                    )
-                                )
-                            )
+                            .background(cardOverlayBrush)
                             .drawBehind {
-                                // Top anodized catchlight bar on each theme plaque
                                 drawLine(
-                                    color = Color.White.copy(alpha = if (item.isLight) 0.75f else 0.38f),
+                                    color = catchlightColor,
                                     start = Offset(10.dp.toPx(), 1.5.dp.toPx()),
                                     end = Offset(size.width - 10.dp.toPx(), 1.5.dp.toPx()),
                                     strokeWidth = 1.3.dp.toPx(),
@@ -1137,12 +1074,10 @@ internal fun ThemesSelectorTabContent(
                                     modifier = Modifier
                                         .size(30.dp)
                                         .clip(CircleShape)
-                                        .background(Brush.linearGradient(listOf(item.accentPrimary, item.accentSecondary)))
+                                        .background(swatchBrush)
                                         .border(
                                             width = 1.6.dp,
-                                            brush = Brush.verticalGradient(
-                                                listOf(Color.White.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.65f))
-                                            ),
+                                            brush = swatchRimBrush,
                                             shape = CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
@@ -1265,16 +1200,14 @@ internal fun ShortcutsAndPcServerTabContent(
                 contentPadding = PaddingValues(bottom = 6.dp)
             ) {
                 itemsIndexed(shortcuts, key = { _, item -> item.id }) { index, shortcut ->
-                    Row(
+                    SkeuomorphicPlaqueRow(
+                        theme = theme,
+                        isActive = index == 0,
+                        cornerRadius = 12.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(theme.textPrimary.copy(alpha = 0.06f))
-                            .border(1.dp, theme.borderColors.first().copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1458,19 +1391,30 @@ internal fun ShortcutsAndPcServerTabContent(
             }
 
             if (httpServerUrl != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x2238E58B))
-                        .border(1.dp, Color(0x6638E58B), RoundedCornerShape(10.dp))
-                        .padding(8.dp)
+                SkeuomorphicRecessedWell(
+                    theme = theme,
+                    cornerRadius = 11.dp,
+                    fillColor = Color(0x2838E58B),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Open in laptop browser:\n$httpServerUrl",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9DF5C4)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SkeuomorphicLedDot(
+                            color = Color(0xFF38E58B),
+                            isLit = true,
+                            size = 7.dp
+                        )
+                        Text(
+                            text = "Open in laptop browser:\n$httpServerUrl",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF9DF5C4)
+                        )
+                    }
                 }
             }
 

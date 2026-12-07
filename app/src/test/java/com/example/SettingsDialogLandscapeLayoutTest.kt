@@ -281,4 +281,120 @@ class SettingsDialogLandscapeLayoutTest {
             spaceBounds.bottom.value in 320f..360f
         )
     }
+
+    @Test
+    fun rapidSettingsTabSwitchingAndControlsStressTestInLandscape() {
+        var currentThemeId = "midnight_gold"
+        var currentSniper = false
+        var currentSound = com.example.model.MechanicalSoundProfile.TACTILE_BROWN
+
+        composeRule.setContent {
+            val activeTheme = AirKeyThemes.byId(currentThemeId)
+            AirKeyTheme(themeStyle = activeTheme) {
+                SettingsDialog(
+                    theme = activeTheme,
+                    settings = AirKeySettings(
+                        themeId = currentThemeId,
+                        sniperModeEnabled = currentSniper,
+                        soundProfile = currentSound
+                    ),
+                    connectionState = ConnectionState.Disconnected,
+                    diagnostics = ConnectionDiagnostics(),
+                    discoveredLaptops = emptyList(),
+                    isScanningWifi = false,
+                    bondedBtDevices = emptyList(),
+                    btStatusHint = "Bluetooth HID Ready",
+                    hasBluetoothPermissions = true,
+                    activeShortcutProfile = ShortcutProfile.entries.first(),
+                    shortcuts = ShortcutRepository.defaultShortcuts,
+                    hasCustomBackground = false,
+                    founderPhotoBitmap = null,
+                    hasCustomFounderPhoto = false,
+                    httpServerUrl = null,
+                    pcServerStatusMessage = null,
+                    onDismiss = {},
+                    onSwitchConnectionMode = {},
+                    onRunWifiDiscovery = {},
+                    onRunLatencyProbe = {},
+                    onSelectDiscoveredLaptop = {},
+                    onConnectManualWifi = { _, _, _ -> },
+                    onDisconnect = {},
+                    onRequestBluetoothPermissions = {},
+                    onOpenSystemBluetoothSettings = {},
+                    onRefreshBluetoothDevices = {},
+                    onConnectBluetoothHost = {},
+                    onSensitivityChange = {},
+                    onSniperModeChange = { currentSniper = it },
+                    onScrollSpeedChange = {},
+                    onGlowIntensityChange = {},
+                    onHapticsChange = {},
+                    onSoundProfileChange = { currentSound = it },
+                    onSoundVolumeChange = {},
+                    onKeyUpSoundChange = {},
+                    onPreviewSound = {},
+                    onSelectTheme = { currentThemeId = it },
+                    onClearCustomBackground = {},
+                    onSelectShortcutProfile = {},
+                    onMoveShortcutUp = {},
+                    onMoveShortcutDown = {},
+                    onPinShortcutTop = {},
+                    onResetShortcutsOrder = {},
+                    onDownloadAllPcFiles = {},
+                    onDownloadPyOnly = {},
+                    onDownloadBatOnly = {},
+                    onSharePcFiles = {},
+                    onToggleWifiHttpServer = {},
+                    onPickFounderPhotoUri = {},
+                    onResetFounderPhoto = {}
+                )
+            }
+        }
+
+        val tabTags = listOf(
+            "settings_tab_connection",
+            "settings_tab_touch_sound",
+            "settings_tab_themes",
+            "settings_tab_shortcuts_pc",
+            "settings_tab_user_manual",
+            "settings_tab_founder_qubit"
+        )
+
+        repeat(2) {
+            tabTags.forEach { tabTag ->
+                composeRule.onNodeWithTag("settings_tabs_row")
+                    .performScrollToNode(hasTestTag(tabTag))
+                composeRule.onNodeWithTag(tabTag).assertIsDisplayed().performClick()
+                composeRule.waitForIdle()
+            }
+        }
+
+        // Verify Touch & Sound skeuomorphic switches and sound profiles respond cleanly
+        composeRule.onNodeWithTag("settings_tabs_row")
+            .performScrollToNode(hasTestTag("settings_tab_touch_sound"))
+        composeRule.onNodeWithTag("settings_tab_touch_sound").performClick()
+        composeRule.onNodeWithTag("sniper_mode_settings_switch").performClick()
+        composeRule.onNodeWithTag("sound_profile_clicky_blue").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Sniper switch callback should fire", currentSniper)
+        assertTrue(
+            "Sound profile callback should switch to clicky_blue",
+            currentSound == com.example.model.MechanicalSoundProfile.CLICKY_BLUE
+        )
+
+        // Verify Themes grid thumbnails load and theme selection works cleanly
+        composeRule.onNodeWithTag("settings_tabs_row")
+            .performScrollToNode(hasTestTag("settings_tab_themes"))
+        composeRule.onNodeWithTag("settings_tab_themes").performClick()
+        composeRule.onNodeWithTag("themes_grid").assertIsDisplayed()
+        composeRule.onNodeWithTag("themes_grid")
+            .performScrollToNode(hasTestTag("theme_card_ocean_blue"))
+        composeRule.onNodeWithTag("theme_card_ocean_blue").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Theme selection should switch to ocean_blue", currentThemeId == "ocean_blue")
+
+        // Verify dialog panel remains unclipped after rapid cycling
+        val panelBounds = composeRule.onNodeWithTag("settings_dialog_panel").getUnclippedBoundsInRoot()
+        assertTrue("Panel right=${panelBounds.right} must remain <= 800dp", panelBounds.right.value <= 800f)
+        assertTrue("Panel bottom=${panelBounds.bottom} must remain <= 360dp", panelBounds.bottom.value <= 360f)
+    }
 }

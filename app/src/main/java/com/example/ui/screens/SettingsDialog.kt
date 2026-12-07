@@ -1,11 +1,7 @@
 package com.example.ui.screens
 
 import android.graphics.Bitmap
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
-import android.os.Build
-import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -42,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,6 +71,7 @@ import com.example.model.DiscoveredLaptop
 import com.example.model.MechanicalSoundProfile
 import com.example.model.ShortcutProfile
 import com.example.model.WindowsShortcut
+import com.example.ui.components.ConfigureLandscapeDialogWindow
 import com.example.ui.components.LiquidGlassPanel
 import com.example.ui.components.SkeuomorphicLedDot
 import com.example.ui.components.SkeuomorphicRecessedWell
@@ -172,22 +168,7 @@ fun SettingsDialog(
         )
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            dialogWindow?.apply {
-                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-                setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setDimAmount(0f)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    attributes = attributes.apply {
-                        layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
-                }
-            }
-        }
+        ConfigureLandscapeDialogWindow(dialogWindow)
 
         Box(
             modifier = Modifier
@@ -251,24 +232,31 @@ fun SettingsDialog(
                         // Tactile Metallic Qubit Developer Nameplate Badge (jumps directly to About · Qubit)
                         val qubitInteraction = remember { MutableInteractionSource() }
                         val qubitPressed by qubitInteraction.collectIsPressedAsState()
+                        val qubitShape = remember { RoundedCornerShape(9.dp) }
+                        val qubitBgBrush = remember(theme.id, qubitPressed) {
+                            Brush.verticalGradient(
+                                if (qubitPressed) listOf(theme.accentSecondary.copy(alpha = 0.12f), theme.accentSecondary.copy(alpha = 0.30f))
+                                else listOf(theme.accentSecondary.copy(alpha = 0.24f), theme.accentSecondary.copy(alpha = 0.08f))
+                            )
+                        }
+                        val qubitBorderBrush = remember(theme.id, qubitPressed) {
+                            Brush.verticalGradient(
+                                if (qubitPressed) listOf(Color.Black.copy(alpha = 0.7f), theme.accentSecondary.copy(alpha = 0.7f))
+                                else listOf(theme.accentSecondary.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.65f))
+                            )
+                        }
                         Row(
                             modifier = Modifier
                                 .height(30.dp)
-                                .offset(y = if (qubitPressed) 1.dp else 0.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (qubitPressed) listOf(theme.accentSecondary.copy(alpha = 0.12f), theme.accentSecondary.copy(alpha = 0.30f))
-                                        else listOf(theme.accentSecondary.copy(alpha = 0.24f), theme.accentSecondary.copy(alpha = 0.08f))
-                                    )
-                                )
+                                .graphicsLayer {
+                                    translationY = if (qubitPressed) 1.dp.toPx() else 0f
+                                }
+                                .clip(qubitShape)
+                                .background(qubitBgBrush)
                                 .border(
                                     width = 1.dp,
-                                    brush = Brush.verticalGradient(
-                                        if (qubitPressed) listOf(Color.Black.copy(alpha = 0.7f), theme.accentSecondary.copy(alpha = 0.7f))
-                                        else listOf(theme.accentSecondary.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.65f))
-                                    ),
-                                    shape = RoundedCornerShape(9.dp)
+                                    brush = qubitBorderBrush,
+                                    shape = qubitShape
                                 )
                                 .clickable(
                                     interactionSource = qubitInteraction,
@@ -449,41 +437,51 @@ private fun SettingsTabChip(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val chipShape = remember { RoundedCornerShape(10.dp) }
+    val bgBrush = remember(theme.id, selected, pressed) {
+        Brush.verticalGradient(
+            when {
+                pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
+                selected -> listOf(theme.accentPrimary.copy(alpha = 0.36f), theme.accentPrimary.copy(alpha = 0.14f))
+                else -> listOf(theme.textPrimary.copy(alpha = 0.12f), theme.textPrimary.copy(alpha = 0.04f))
+            }
+        )
+    }
+    val borderBrush = remember(theme.id, selected, pressed) {
+        Brush.verticalGradient(
+            when {
+                pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
+                selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
+                else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.68f))
+            }
+        )
+    }
+    val dropColor = remember(theme.isLight) {
+        Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.45f)
+    }
 
     Box(
         modifier = Modifier
             .height(33.dp)
-            .offset(y = if (pressed) 1.5.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.5.dp.toPx() else 0f
+            }
             .drawBehind {
                 if (!pressed && selected) {
                     drawRoundRect(
-                        color = Color.Black.copy(alpha = if (theme.isLight) 0.2f else 0.45f),
+                        color = dropColor,
                         topLeft = Offset(0f, 1.5.dp.toPx()),
                         size = Size(size.width, size.height),
                         cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
                     )
                 }
             }
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    when {
-                        pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
-                        selected -> listOf(theme.accentPrimary.copy(alpha = 0.36f), theme.accentPrimary.copy(alpha = 0.14f))
-                        else -> listOf(theme.textPrimary.copy(alpha = 0.12f), theme.textPrimary.copy(alpha = 0.04f))
-                    }
-                )
-            )
+            .clip(chipShape)
+            .background(bgBrush)
             .border(
                 width = if (selected || pressed) 1.3.dp else 1.dp,
-                brush = Brush.verticalGradient(
-                    when {
-                        pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
-                        selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
-                        else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.68f))
-                    }
-                ),
-                shape = RoundedCornerShape(10.dp)
+                brush = borderBrush,
+                shape = chipShape
             )
             .clickable(
                 interactionSource = interactionSource,

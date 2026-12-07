@@ -1,9 +1,5 @@
 package com.example.ui.screens
 
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
-import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -55,7 +50,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -80,8 +75,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ai.AiStudioViewModel
 import com.example.ai.ImageStudioUiState
 import com.example.ai.TtsUiState
+import com.example.ui.components.ConfigureLandscapeDialogWindow
 import com.example.ui.components.LiquidGlassPanel
 import com.example.ui.components.SkeuomorphicLedDot
+import com.example.ui.components.SkeuomorphicPlaqueRow
 import com.example.ui.components.SkeuomorphicRecessedWell
 import com.example.ui.theme.AirKeyThemeStyle
 import kotlinx.coroutines.launch
@@ -107,22 +104,7 @@ fun AiStudioDialog(
         )
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            dialogWindow?.apply {
-                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-                setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setDimAmount(0f)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    attributes = attributes.apply {
-                        layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
-                }
-            }
-        }
+        ConfigureLandscapeDialogWindow(dialogWindow)
 
         Box(
             modifier = Modifier
@@ -248,31 +230,38 @@ private fun AiTabPill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val shape = remember { RoundedCornerShape(10.dp) }
+    val bgBrush = remember(theme.id, selected, pressed) {
+        Brush.verticalGradient(
+            when {
+                pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
+                selected -> listOf(theme.accentPrimary.copy(alpha = 0.34f), theme.accentPrimary.copy(alpha = 0.14f))
+                else -> listOf(theme.textPrimary.copy(alpha = 0.11f), theme.textPrimary.copy(alpha = 0.04f))
+            }
+        )
+    }
+    val borderBrush = remember(theme.id, selected, pressed) {
+        Brush.verticalGradient(
+            when {
+                pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
+                selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
+                else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
             .height(36.dp)
-            .offset(y = if (pressed) 1.5.dp else 0.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.verticalGradient(
-                    when {
-                        pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
-                        selected -> listOf(theme.accentPrimary.copy(alpha = 0.34f), theme.accentPrimary.copy(alpha = 0.14f))
-                        else -> listOf(theme.textPrimary.copy(alpha = 0.11f), theme.textPrimary.copy(alpha = 0.04f))
-                    }
-                )
-            )
+            .graphicsLayer {
+                translationY = if (pressed) 1.5.dp.toPx() else 0f
+            }
+            .clip(shape)
+            .background(bgBrush)
             .border(
                 width = if (selected || pressed) 1.3.dp else 1.dp,
-                brush = Brush.verticalGradient(
-                    when {
-                        pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
-                        selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.72f))
-                        else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))
-                    }
-                ),
-                shape = RoundedCornerShape(10.dp)
+                brush = borderBrush,
+                shape = shape
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -422,23 +411,20 @@ private fun GeminiTtsTab(
             ) {
                 aiViewModel.availableVoices.forEach { voice ->
                     val chosen = voice == selectedVoice
-                    Box(
-                        modifier = Modifier
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (chosen) theme.accentPrimary.copy(alpha = 0.24f)
-                                else theme.textPrimary.copy(alpha = 0.06f)
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (chosen) theme.accentPrimary else theme.textSecondary.copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { selectedVoice = voice }
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
+                    SkeuomorphicPlaqueRow(
+                        theme = theme,
+                        isActive = chosen,
+                        cornerRadius = 12.dp,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                        onClick = { selectedVoice = voice },
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.height(36.dp)
                     ) {
+                        SkeuomorphicLedDot(
+                            color = theme.accentPrimary,
+                            isLit = chosen,
+                            size = 6.dp
+                        )
                         Text(
                             text = voice,
                             style = MaterialTheme.typography.labelLarge,
@@ -600,12 +586,12 @@ private fun GeminiImageStudioTab(
                     "Emerald forest dew drops on botanical glass" to "Forest Dew"
                 )
                 presets.forEach { (prompt, chip) ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(theme.accentPrimary.copy(alpha = 0.14f))
-                            .clickable { promptInput = prompt }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    SkeuomorphicPlaqueRow(
+                        theme = theme,
+                        isActive = promptInput == prompt,
+                        cornerRadius = 50.dp,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                        onClick = { promptInput = prompt }
                     ) {
                         Text(chip, style = MaterialTheme.typography.labelSmall, color = theme.textPrimary)
                     }

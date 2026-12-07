@@ -37,6 +37,7 @@ import com.example.network.WifiDiscoveryManager
 import com.example.ui.theme.AirKeyThemes
 import com.example.ui.theme.ThemeBackgroundEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -212,6 +213,12 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     val contextMenuNavigatorVisible: StateFlow<Boolean> = _contextMenuNavigatorVisible.asStateFlow()
 
     private var lastTamilConsonantOrCluster: String = ""
+    private var lastLoadedBgPath: String? = null
+    private var lastLoadedFounderPath: String? = null
+    private var sensitivitySaveJob: Job? = null
+    private var scrollSaveJob: Job? = null
+    private var glowSaveJob: Job? = null
+    private var volumeSaveJob: Job? = null
 
     init {
         // Non-blocking background prewarm of ONLY the saved theme scene (zero main-thread stall)
@@ -239,8 +246,12 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
                     volume = cfg.soundVolume,
                     keyUpEnabled = cfg.keyUpSoundEnabled
                 )
-                loadCustomBackground(cfg.customBackgroundPath)
-                loadFounderPhoto(cfg.founderPhotoPath)
+                if (cfg.customBackgroundPath != lastLoadedBgPath) {
+                    loadCustomBackground(cfg.customBackgroundPath)
+                }
+                if (cfg.founderPhotoPath != lastLoadedFounderPath) {
+                    loadFounderPhoto(cfg.founderPhotoPath)
+                }
             }
         }
 
@@ -274,6 +285,8 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun loadCustomBackground(path: String) {
+        if (path == lastLoadedBgPath) return
+        lastLoadedBgPath = path
         if (path.isBlank()) {
             _customBackgroundBitmap.value = null
             return
@@ -286,6 +299,8 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun loadFounderPhoto(path: String) {
+        if (path == lastLoadedFounderPath) return
+        lastLoadedFounderPath = path
         if (path.isBlank()) {
             _founderPhotoBitmap.value = null
             return
@@ -557,7 +572,11 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateSensitivity(value: Float) {
         _settings.value = _settings.value.copy(sensitivity = value)
-        viewModelScope.launch { settingsStore.updateSensitivity(value) }
+        sensitivitySaveJob?.cancel()
+        sensitivitySaveJob = viewModelScope.launch {
+            delay(200L)
+            settingsStore.updateSensitivity(value)
+        }
     }
 
     fun toggleSniperMode() {
@@ -573,12 +592,20 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateScrollSpeed(value: Float) {
         _settings.value = _settings.value.copy(scrollSpeed = value)
-        viewModelScope.launch { settingsStore.updateScrollSpeed(value) }
+        scrollSaveJob?.cancel()
+        scrollSaveJob = viewModelScope.launch {
+            delay(200L)
+            settingsStore.updateScrollSpeed(value)
+        }
     }
 
     fun updateGlowIntensity(value: Float) {
         _settings.value = _settings.value.copy(glowIntensity = value)
-        viewModelScope.launch { settingsStore.updateGlowIntensity(value) }
+        glowSaveJob?.cancel()
+        glowSaveJob = viewModelScope.launch {
+            delay(200L)
+            settingsStore.updateGlowIntensity(value)
+        }
     }
 
     fun updateHaptics(enabled: Boolean) {
@@ -606,7 +633,11 @@ class AirKeyViewModel(application: Application) : AndroidViewModel(application) 
             volume = volume,
             keyUpEnabled = _settings.value.keyUpSoundEnabled
         )
-        viewModelScope.launch { settingsStore.updateSoundVolume(volume) }
+        volumeSaveJob?.cancel()
+        volumeSaveJob = viewModelScope.launch {
+            delay(200L)
+            settingsStore.updateSoundVolume(volume)
+        }
     }
 
     fun updateKeyUpSound(enabled: Boolean) {

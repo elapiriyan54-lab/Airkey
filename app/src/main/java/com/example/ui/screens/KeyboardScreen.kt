@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -52,6 +51,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -391,7 +391,9 @@ private fun KeyboardHeaderBar(
                 Box(
                     modifier = Modifier
                         .height(26.dp)
-                        .offset(y = if (langPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (langPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!langPressed) {
                                 drawRoundRect(
@@ -458,7 +460,9 @@ private fun KeyboardHeaderBar(
                 Box(
                     modifier = Modifier
                         .height(26.dp)
-                        .offset(y = if (padPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (padPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!padPressed) {
                                 drawRoundRect(
@@ -516,7 +520,9 @@ private fun KeyboardHeaderBar(
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .offset(y = if (aiPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (aiPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!aiPressed) {
                                 drawRoundRect(
@@ -563,7 +569,9 @@ private fun KeyboardHeaderBar(
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .offset(y = if (settingsPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (settingsPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!settingsPressed) {
                                 drawRoundRect(
@@ -611,7 +619,9 @@ private fun KeyboardHeaderBar(
                 Box(
                     modifier = Modifier
                         .height(26.dp)
-                        .offset(y = if (ejectPressed) 1.5.dp else 0.dp)
+                        .graphicsLayer {
+                            translationY = if (ejectPressed) 1.5.dp.toPx() else 0f
+                        }
                         .drawBehind {
                             if (!ejectPressed) {
                                 drawRoundRect(
@@ -689,21 +699,23 @@ private fun LiquidGlassKeycap(
     val currentOnTap by rememberUpdatedState(onTap)
 
     val cornerRadius = 10.dp
-    val shape = RoundedCornerShape(cornerRadius)
-    val baseGradient = when {
-        spec.isLanguageKey -> listOf(
-            theme.accentSecondary.copy(alpha = 0.34f),
-            theme.keycapGradient.last()
-        )
-        spec.isTamilVowelSign -> listOf(
-            theme.accentPrimary.copy(alpha = 0.26f),
-            theme.keycapGradient.last()
-        )
-        theme.pillColors.size > 1 -> {
-            val tint = theme.pillColors[indexSalt % theme.pillColors.size]
-            listOf(tint, theme.keycapGradient.last())
+    val shape = remember { RoundedCornerShape(cornerRadius) }
+    val baseGradient = remember(theme.id, spec.isLanguageKey, spec.isTamilVowelSign, indexSalt) {
+        when {
+            spec.isLanguageKey -> listOf(
+                theme.accentSecondary.copy(alpha = 0.34f),
+                theme.keycapGradient.last()
+            )
+            spec.isTamilVowelSign -> listOf(
+                theme.accentPrimary.copy(alpha = 0.26f),
+                theme.keycapGradient.last()
+            )
+            theme.pillColors.size > 1 -> {
+                val tint = theme.pillColors[indexSalt % theme.pillColors.size]
+                listOf(tint, theme.keycapGradient.last())
+            }
+            else -> theme.keycapGradient
         }
-        else -> theme.keycapGradient
     }
 
     val activeGlow = when {
@@ -711,19 +723,52 @@ private fun LiquidGlassKeycap(
         spec.isLanguageKey -> 0.22f
         else -> 0.10f
     }
-    val topRimColor = when {
-        pressed || isLatched -> Color.Black.copy(alpha = 0.72f)
-        spec.isLanguageKey -> theme.accentSecondary.copy(alpha = 0.92f)
-        spec.isTamilVowelSign -> theme.accentPrimary.copy(alpha = 0.86f)
-        else -> theme.glassSpecularTop.copy(alpha = 0.85f)
+    val borderBrush = remember(theme.id, pressed, isLatched, spec.isLanguageKey, spec.isTamilVowelSign) {
+        val topRimColor = when {
+            pressed || isLatched -> Color.Black.copy(alpha = 0.72f)
+            spec.isLanguageKey -> theme.accentSecondary.copy(alpha = 0.92f)
+            spec.isTamilVowelSign -> theme.accentPrimary.copy(alpha = 0.86f)
+            else -> theme.glassSpecularTop.copy(alpha = 0.85f)
+        }
+        val bottomRimColor = when {
+            pressed || isLatched -> theme.accentPrimary.copy(alpha = 0.85f)
+            else -> Color.Black.copy(alpha = 0.82f)
+        }
+        Brush.verticalGradient(
+            listOf(topRimColor, theme.borderColors.first().copy(alpha = 0.55f), bottomRimColor)
+        )
     }
-    val bottomRimColor = when {
-        pressed || isLatched -> theme.accentPrimary.copy(alpha = 0.85f)
-        else -> Color.Black.copy(alpha = 0.82f)
+    val surfaceBrush = remember(theme.id, pressed, isLatched, baseGradient) {
+        if (pressed || isLatched) {
+            Brush.verticalGradient(listOf(theme.keycapPressed, baseGradient.last()))
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    baseGradient.first().copy(alpha = (baseGradient.first().alpha + 0.14f).coerceIn(0.28f, 0.94f)),
+                    baseGradient.last()
+                )
+            )
+        }
     }
-    val borderBrush = Brush.verticalGradient(
-        listOf(topRimColor, theme.borderColors.first().copy(alpha = 0.55f), bottomRimColor)
-    )
+    val dishBrush = remember(theme.isLight) {
+        Brush.radialGradient(
+            colors = listOf(
+                Color.Black.copy(alpha = if (theme.isLight) 0.04f else 0.18f),
+                Color.White.copy(alpha = if (theme.isLight) 0.16f else 0.06f)
+            )
+        )
+    }
+    val catchlightBrush = remember(theme.id) {
+        Brush.horizontalGradient(
+            listOf(Color.Transparent, theme.glassSpecularTop.copy(alpha = 0.85f), Color.Transparent)
+        )
+    }
+    val skirtShadowColor = remember(theme.isLight) {
+        Color.Black.copy(alpha = if (theme.isLight) 0.26f else 0.62f)
+    }
+    val bottomBevelColor = remember(theme.isLight) {
+        Color.Black.copy(alpha = if (theme.isLight) 0.16f else 0.50f)
+    }
 
     val displayText = if (shiftActive && spec.shiftLabel != null) {
         spec.shiftLabel
@@ -733,14 +778,15 @@ private fun LiquidGlassKeycap(
 
     Box(
         modifier = modifier
-            .offset(y = if (pressed) 2.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 2.dp.toPx() else 0f
+            }
             .drawBehind {
                 val r = cornerRadius.toPx()
-                // Cast 3D keycap skirt & housing shadow below unpressed keycap
                 if (!pressed) {
                     val skirtDrop = 2.8.dp.toPx()
                     drawRoundRect(
-                        color = Color.Black.copy(alpha = if (theme.isLight) 0.26f else 0.62f),
+                        color = skirtShadowColor,
                         topLeft = Offset(0f, skirtDrop),
                         size = Size(size.width, size.height),
                         cornerRadius = CornerRadius(r, r)
@@ -757,49 +803,25 @@ private fun LiquidGlassKeycap(
                 )
             }
             .clip(shape)
-            // Sculpted keycap top-to-bottom shading
-            .background(
-                if (pressed || isLatched) {
-                    Brush.verticalGradient(listOf(theme.keycapPressed, baseGradient.last()))
-                } else {
-                    Brush.verticalGradient(
-                        listOf(
-                            baseGradient.first().copy(alpha = (baseGradient.first().alpha + 0.14f).coerceIn(0.28f, 0.94f)),
-                            baseGradient.last()
-                        )
-                    )
-                }
-            )
-            // Subtle concave keycap dish lighting across key top
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = if (theme.isLight) 0.04f else 0.18f),
-                        Color.White.copy(alpha = if (theme.isLight) 0.16f else 0.06f)
-                    )
-                )
-            )
+            .background(surfaceBrush)
+            .background(dishBrush)
             .border(
                 width = if (pressed || isLatched) 1.5.dp else 1.1.dp,
                 brush = borderBrush,
                 shape = shape
             )
             .drawBehind {
-                // Machined top specular catchlight bar on keycap bevel
                 if (!pressed) {
                     drawLine(
-                        brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, theme.glassSpecularTop.copy(alpha = 0.85f), Color.Transparent)
-                        ),
+                        brush = catchlightBrush,
                         start = Offset(5.dp.toPx(), 1.8.dp.toPx()),
                         end = Offset(size.width - 5.dp.toPx(), 1.8.dp.toPx()),
                         strokeWidth = 1.4.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
-                // Keycap bottom front-skirt bevel line
                 drawLine(
-                    color = Color.Black.copy(alpha = if (theme.isLight) 0.16f else 0.50f),
+                    color = bottomBevelColor,
                     start = Offset(4.dp.toPx(), size.height - 1.6.dp.toPx()),
                     end = Offset(size.width - 4.dp.toPx(), size.height - 1.6.dp.toPx()),
                     strokeWidth = 1.5.dp.toPx(),

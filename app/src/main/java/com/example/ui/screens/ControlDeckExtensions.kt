@@ -2,10 +2,6 @@ package com.example.ui.screens
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
-import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -62,7 +57,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -83,8 +79,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.example.model.ShortcutProfile
+import com.example.ui.components.ConfigureLandscapeDialogWindow
 import com.example.ui.components.LiquidGlassPanel
 import com.example.ui.components.SkeuomorphicLedDot
+import com.example.ui.components.SkeuomorphicRecessedWell
 import com.example.ui.theme.AirKeyThemeStyle
 
 @Composable
@@ -101,34 +99,41 @@ internal fun ShortcutProfileChipStrip(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val chipShape = remember { RoundedCornerShape(8.dp) }
         ShortcutProfile.entries.forEach { profile ->
             val selected = profile == activeProfile
             val interactionSource = remember { MutableInteractionSource() }
             val pressed by interactionSource.collectIsPressedAsState()
+            val bgBrush = remember(theme.id, selected, pressed) {
+                Brush.verticalGradient(
+                    when {
+                        pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
+                        selected -> listOf(theme.accentPrimary.copy(alpha = 0.34f), theme.accentPrimary.copy(alpha = 0.14f))
+                        else -> listOf(theme.textPrimary.copy(alpha = 0.11f), theme.textPrimary.copy(alpha = 0.04f))
+                    }
+                )
+            }
+            val borderBrush = remember(theme.id, selected, pressed) {
+                Brush.verticalGradient(
+                    when {
+                        pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
+                        selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.65f))
+                        else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))
+                    }
+                )
+            }
             Box(
                 modifier = Modifier
                     .height(28.dp)
-                    .offset(y = if (pressed) 1.dp else 0.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            when {
-                                pressed -> listOf(theme.accentPrimary.copy(alpha = 0.14f), theme.accentPrimary.copy(alpha = 0.34f))
-                                selected -> listOf(theme.accentPrimary.copy(alpha = 0.34f), theme.accentPrimary.copy(alpha = 0.14f))
-                                else -> listOf(theme.textPrimary.copy(alpha = 0.11f), theme.textPrimary.copy(alpha = 0.04f))
-                            }
-                        )
-                    )
+                    .graphicsLayer {
+                        translationY = if (pressed) 1.dp.toPx() else 0f
+                    }
+                    .clip(chipShape)
+                    .background(bgBrush)
                     .border(
                         width = if (selected || pressed) 1.2.dp else 0.9.dp,
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            when {
-                                pressed -> listOf(Color.Black.copy(alpha = 0.72f), theme.accentPrimary)
-                                selected -> listOf(theme.accentPrimary, Color.Black.copy(alpha = 0.65f))
-                                else -> listOf(theme.glassSpecularTop.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))
-                            }
-                        ),
-                        shape = RoundedCornerShape(8.dp)
+                        brush = borderBrush,
+                        shape = chipShape
                     )
                     .clickable(
                         interactionSource = interactionSource,
@@ -392,7 +397,9 @@ private fun DeckActionPill(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 38.dp)
-            .offset(y = if (pressed) 1.5.dp else 0.dp)
+            .graphicsLayer {
+                translationY = if (pressed) 1.5.dp.toPx() else 0f
+            }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -490,22 +497,7 @@ fun ClipboardSyncDialog(
         )
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            dialogWindow?.apply {
-                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-                setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setDimAmount(0f)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    attributes = attributes.apply {
-                        layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
-                }
-            }
-        }
+        ConfigureLandscapeDialogWindow(dialogWindow)
 
         Box(
             modifier = Modifier
@@ -727,22 +719,7 @@ fun EjectConfirmDialog(
         )
     ) {
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            dialogWindow?.apply {
-                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-                setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setDimAmount(0f)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    attributes = attributes.apply {
-                        layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
-                }
-            }
-        }
+        ConfigureLandscapeDialogWindow(dialogWindow)
 
         Box(
             modifier = Modifier
@@ -772,13 +749,12 @@ fun EjectConfirmDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0x28FF5C77))
-                                .border(1.dp, Color(0x66FF5C77), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+                        SkeuomorphicRecessedWell(
+                            theme = theme,
+                            cornerRadius = 12.dp,
+                            fillColor = Color(0x30FF5C77),
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Eject,
